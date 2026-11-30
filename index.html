@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stroller Drive — module 2 bánh kẹp vào xe đẩy</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="hud">
+    <h1>Stroller Drive · module 2020 <a id="detail-link" href="/detail.html" style="color:#60a5fa;font-size:12px;font-weight:normal">→ xem chi tiết & bản vẽ</a></h1>
+    <div id="telemetry">Đang tải physics…</div>
+  </div>
+
+  <div id="panel">
+    <h2>Thông số</h2>
+    <label>Tải trên xe đẩy (bé + đồ): <b id="v-load"></b> kg
+      <input id="s-load" type="range" min="0" max="35" step="1" value="12" /></label>
+    <label>Mô-men kẹt motor / bánh: <b id="v-torque"></b> N·m
+      <input id="s-torque" type="range" min="1" max="25" step="0.5" value="10" /></label>
+    <label>Tốc độ tối đa (không tải): <b id="v-speed"></b> m/s
+      <input id="s-speed" type="range" min="0.5" max="3" step="0.1" value="1.5" /></label>
+    <label>Ma sát mặt đường μ: <b id="v-mu"></b>
+      <input id="s-mu" type="range" min="0.2" max="1.2" step="0.05" value="0.9" /></label>
+    <div class="row">
+      <button id="b-debug">Collider [C]</button>
+      <button id="b-gyro">Gyro [G]</button>
+      <button id="b-cam">Camera [V]</button>
+      <button id="b-reset">Reset [R]</button>
+    </div>
+    <div class="help">
+      W/S hoặc ↑/↓: tiến/lùi · A/D hoặc ←/→: quay · Space: phanh · X: ẩn/hiện xe đẩy<br />
+      Gamepad: cần trái · Chuột/cảm ứng: joystick góc dưới phải
+    </div>
+  </div>
+
+  <div id="joy"><div id="joy-knob"></div></div>
+  <div id="toast"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

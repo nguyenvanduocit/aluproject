@@ -1,0 +1,41 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0e1116; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; color: #e6e9ef; }
+canvas { display: block; }
+
+#hud, #panel {
+  position: fixed; top: 12px; padding: 10px 14px; border-radius: 10px;
+  background: rgba(14, 17, 22, 0.78); backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.08); font-size: 13px; line-height: 1.5;
+}
+#hud { left: 12px; min-width: 300px; }
+#hud h1 { margin: 0 0 6px; font-size: 15px; letter-spacing: 0.04em; }
+#telemetry { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; font-size: 12px; }
+#telemetry .ok { color: #6ee7a8; }
+#telemetry .warn { color: #fbbf24; }
+#telemetry .bad { color: #f87171; }
+
+#panel { right: 12px; width: 290px; }
+#panel h2 { margin: 0 0 6px; font-size: 14px; }
+#panel label { display: block; margin: 6px 0; }
+#panel input[type=range] { width: 100%; }
+#panel .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#panel button {
+  flex: 1 1 45%; padding: 6px; border-radius: 6px; border: 1px solid #3b4252;
+  background: #1f2430; color: #e6e9ef; cursor: pointer; font-size: 12px;
+}
+#panel button.on { background: #2563eb; border-color: #3b82f6; }
+#panel .help { margin-top: 8px; opacity: 0.7; font-size: 11.5px; }
+
+#joy {
+  position: fixed; right: 28px; bottom: 28px; width: 140px; height: 140px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06); border: 2px solid rgba(255, 255, 255, 0.15); touch-action: none;
+}
+#joy-knob {
+  position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px;
+  border-radius: 50%; background: rgba(59, 130, 246, 0.7); pointer-events: none;
+}
+#toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 8px 14px;
+  border-radius: 8px; background: rgba(0, 0, 0, 0.7); opacity: 0; transition: opacity 0.3s; pointer-events: none;
+}
+#toast.show { opacity: 1; }

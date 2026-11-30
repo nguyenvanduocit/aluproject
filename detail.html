@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chi tiết module — cam lái + servo</title>
+  <link rel="stylesheet" href="/src/detail.css" />
+</head>
+<body>
+  <div id="view"></div>
+  <div id="side">
+    <div class="head"><b>Chi tiết module</b><a href="/" id="sim-link">← Mô phỏng lái</a></div>
+    <div class="tabs"><button data-tab="view" class="on">Hiển thị</button><button data-tab="parts">Chi tiết</button><button data-tab="draw">Bản vẽ</button><button data-tab="bom">Vật tư</button></div>
+    <div id="info"></div>
+    <div class="tab" id="tab-view">
+      <div class="grp">Góc nhìn</div>
+      <div class="views"><button data-v="iso">3D</button><button data-v="front">Trước</button><button data-v="side">Bên</button><button data-v="top">Trên</button><button data-v="clamp">Kẹp chân</button><button data-v="knuckle">Cam lái</button><button data-v="axle">Bát trục</button><button data-v="servo">Servo lái</button><button data-v="car">Lắp vào xe</button></div>
+      <div class="grp">Đánh lái (servo → thanh giằng → cam lái)</div>
+      <div style="display:flex;gap:6px;align-items:center"><span class="muted">Phải</span><input id="steer" type="range" min="-1" max="1" step="0.01" value="0" style="flex:1" /><span class="muted">Trái</span><button id="steer-0">Giữa</button></div>
+      <div id="steer-val" class="muted"></div>
+      <div class="grp">Tháo rời</div>
+      <input id="explode" type="range" min="0" max="1" step="0.01" value="0" />
+      <div class="grp">Hiện / ẩn</div>
+      <label class="tg"><input id="t-hw" type="checkbox" checked /> Ốc vít</label>
+      <label class="tg"><input id="t-str" type="checkbox" checked /> Phần gắn xe</label>
+      <label class="tg"><input id="t-mod" type="checkbox" checked /> Module</label>
+      <label class="tg"><input id="t-wh" type="checkbox" checked /> Bánh</label>
+      <label class="tg"><input id="t-cut" type="checkbox" /> Mặt cắt giữa</label>
+      <label class="tg"><input id="t-car" type="checkbox" /> Xe đẩy thật (kiểm tra lắp)</label>
+    </div>
+    <div class="tab" id="tab-parts" hidden></div>
+    <div class="tab" id="tab-draw" hidden></div>
+    <div class="tab" id="tab-bom" hidden></div>
+  </div>
+  <script type="module" src="/src/detail.js"></script>
+</body>
+</html>
