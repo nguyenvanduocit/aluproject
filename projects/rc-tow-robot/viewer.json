@@ -1,0 +1,72 @@
+{
+ "title": "Module dẫn động 2 bánh",
+ "model": "out/assembly.glb",
+ "groups": [
+  {
+   "id": "khung",
+   "name": "Khung nhôm 2020",
+   "color": "#b9c2cc",
+   "re": "^(bar|cross_|side_|post_)"
+  },
+  {
+   "id": "ke",
+   "name": "Ke góc 2020",
+   "color": "#8fa3b8",
+   "re": "^keGoc_[^_]+_[^_]+$"
+  },
+  {
+   "id": "khay",
+   "name": "Khay nhôm, pin, mạch",
+   "color": "#d9a441",
+   "re": "^(tray|pin_36V|mach_dk)$"
+  },
+  {
+   "id": "xe",
+   "name": "Phía xe đẩy (chân, ke L, cùm)",
+   "color": "#7fb069",
+   "re": "^(chan_|keL_[LR]$|cum_)"
+  },
+  {
+   "id": "batu",
+   "name": "Bát chữ U trụ lái",
+   "color": "#e07a5f",
+   "re": "^(batU_[LR]$|chotlai_)"
+  },
+  {
+   "id": "cam",
+   "name": "Cam lái kart + trục motor",
+   "color": "#c77dff",
+   "re": "^(camlai_|trucmotor_)"
+  },
+  {
+   "id": "ubolt",
+   "name": "Bulong chữ U M6 + bản mã",
+   "color": "#2ec4b6",
+   "re": "^ubolt_"
+  },
+  {
+   "id": "banh",
+   "name": "Bánh hub Ø160",
+   "color": "#3a3f47",
+   "re": "^banh_"
+  },
+  {
+   "id": "servo",
+   "name": "Servo DS5160 + tay servo",
+   "color": "#ff6b9d",
+   "re": "^(SG-|ZK-|DG-|GE$|tayservo|servo_)"
+  },
+  {
+   "id": "giang",
+   "name": "Thanh giằng lái",
+   "color": "#ffd166",
+   "re": "^thanggiang_"
+  },
+  {
+   "id": "oc",
+   "name": "Ốc vít, long đen, T-nut",
+   "color": "#5c6672",
+   "re": ".*"
+  }
+ ]
+}

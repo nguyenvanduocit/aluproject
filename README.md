@@ -1,65 +1,46 @@
-# Stroller Drive — module 2 bánh kẹp vào xe đẩy em bé
+# aluproject
 
-Thiết kế dựng bằng [SolidCraft](https://github.com/tangency-labs/solidcraft) (CAD 3D tham số, mã nguồn mở, Rust). Bản three.js + Rapier trước đây đã bỏ ngày 2026-12-05; muốn xem lại thì `git show aa82c90` (commit snapshot ngay trước khi xoá) hoặc `git revert` commit xoá.
+Kho thiết kế cơ khí / robot dựng bằng [SolidCraft](https://github.com/tangency-labs/solidcraft) (CAD 3D tham số, mã nguồn mở). Nhiều dự án nhỏ dùng chung **kho chi tiết**, **công cụ dựng** và **trang xem**.
 
-```bash
-python3 cad/solidcraft/build.py                  # dựng, kiểm va chạm, xuất STEP/GLB/DXF, so DXF với bản phát hành
-python3 cad/solidcraft/build.py --sweep          # thêm: quét va chạm cả hành trình lái (~8 phút)
-python3 cad/solidcraft/build.py --update-drawings   # ghi DXF mới vào drawings/ (bản đưa tiệm cắt laser)
-
-cd cad/solidcraft/preview && python3 -m http.server 8765   # xem mô hình: http://localhost:8765
+```
+aluproject/
+├── models/                kho chi tiết dùng chung
+│   ├── hardware.py          ke góc 2020, T-nut, vít M5
+│   ├── profile2020.py       thanh nhôm 2020 + rãnh chữ T
+│   └── servo/               CAD hãng: DS5160SSG.stp + bản vẽ
+├── tools/
+│   ├── build.py             dựng một dự án, kiểm va chạm, xuất STEP/GLB/DXF
+│   ├── serve.py             server xem mô hình
+│   ├── lib.py               hàm dựng script SolidCraft (toạ độ khung A, box, cylinder, move…)
+│   └── dxfcmp.py            so DXF phát hành với DXF vừa dựng
+├── viewer/                trang xem dùng chung (three.js, chạy được trên điện thoại)
+└── projects/
+    └── rc-tow-robot/      module dẫn động 2 bánh kẹp vào xe đẩy em bé
 ```
 
-`build.py` tự tải `solidcraft-cli` bản **0.54.1** (ghim, ~200 MB, cần `gh` đã đăng nhập) vào `cad/solidcraft/.tools/`; đặt `SOLIDCRAFT_CLI` để dùng bản có sẵn. Chỉ tự tải được trên macOS. Đầu ra nằm ở `cad/solidcraft/out/` (không commit).
+## Dùng
 
-## Thư mục
+```bash
+python3 tools/build.py rc-tow-robot            # dựng + kiểm va chạm + xuất vào projects/rc-tow-robot/out/
+python3 tools/build.py rc-tow-robot --sweep    # thêm: quét va chạm cả hành trình (chậm)
+python3 tools/serve.py                         # xem: http://localhost:8765/viewer/
+```
 
-| | |
-|---|---|
-| `cad/solidcraft/stage1.py` | khung nhôm 2020, ke góc, vít M5 + T-nut, khay, pin, mạch |
-| `cad/solidcraft/stage2.py` | phía xe đẩy (chân, ke L, cùm ống), bát U, chốt lái, cam lái, trục motor, bánh, bulong chữ U, servo, tay servo, thanh giằng |
-| `cad/solidcraft/stage3.py` | gom component, khớp (chốt lái, trục bánh, servo, rotin) |
-| `cad/solidcraft/plates.py` | 3 tấm cắt laser dựng từ sketch, xuất DXF từ chính sketch đó |
-| `cad/solidcraft/preview/` | trang xem: nhóm + từng chi tiết, tách rời, dùng được trên điện thoại |
-| `cad/DS5160SSG.stp` | CAD servo của hãng (nạp thẳng vào mô hình) |
-| `drawings/*.dxf` | bản đưa tiệm cắt laser |
+`build.py` tự tải `solidcraft-cli` bản **0.54.1** (ghim) vào `tools/.tools/` bằng `gh` (macOS); đặt `SOLIDCRAFT_CLI` để dùng bản có sẵn.
 
-**Số liệu thiết kế nằm trong `stage*.py` và `plates.py`** (đơn vị mm, khung A: X trái, Y lên, Z phía trước, gốc ở mặt phẳng chân trước / tâm module ngang mặt đất; SolidCraft dùng X = A.x, Y = −A.z, Z = A.y).
+## Thêm dự án mới
+
+1. Tạo `projects/<tên>/project.py` với:
+   - `assembly()` — thêm lệnh SolidCraft vào `lib.cmds` (dùng `lib`, `hardware`, `profile2020`);
+   - `known(a, b)` — trả lý do nếu cặp va chạm đó là đã biết, nếu không trả `None`;
+   - tuỳ chọn: `PLATES` + `plates(out_dir)` (tấm cắt laser xuất DXF), `SWEEP` (khớp cần quét).
+2. Tạo `projects/<tên>/viewer.json`: `title`, `model` (mặc định `out/assembly.glb`), `groups` (`id`, `name`, `color`, `re` = regex tên chi tiết). Không có `groups` thì viewer gom hết vào một nhóm.
+3. `python3 tools/build.py <tên>` rồi mở `http://localhost:8765/viewer/?p=<tên>`.
+
+Chi tiết dùng lại ở nhiều dự án thì đưa vào `models/`, không để trong thư mục dự án. Khi `import`, thứ tự tìm là dự án → `models/` → `tools/`.
 
 ## Nguyên tắc
 
-Mọi chi tiết đều phải **mua sẵn được** (tiệm kim khí, Shopee, kit kart, phụ tùng xe cân bằng), **cắt laser từ DXF** (không phay/tiện), hoặc **mang ra tiệm hàn**.
-
-## Thiết kế
-
-### Phần lắp lên xe (đồ mua sẵn)
-- Thanh nhôm 2020 dài 600 mm nằm ngang dưới 2 chân trước. Đáy ống chân đứng trên mặt thanh.
-- Mỗi chân: 1 **ke L thép mạ kẽm 50×50** (bắt xuống rãnh thanh 2020 bằng M5×10 + long đen + T-nut) và 1 **cùm ống có đệm cao su Ø22 ren M8** ôm ống chân, bắt vào ke L bằng bu lông M8×16.
-
-### Module dẫn động
-- Khung 2020 (410 × 240, lòng 360 × 265 cho khay) bắt cứng dưới thanh kẹp bằng 12 ke góc nhôm đúc; mỗi bên có 1 trụ 2020 dài 81 mm mang **bát chữ U** giữ chốt lái M10×65.
-- Bát chữ U tự làm: 1 tấm lưng + 2 tai thép 3 mm cắt laser (`u-back.dxf`, `u-ear.dxf`), hàn thành chữ U, lòng 44 mm.
-- **Khay nhôm 3 mm** 360×265 (`tray.dxf`) bắt dưới khung. Pin và mạch nằm trên khay; servo lái treo dưới khay, thân lọt lên qua khe.
-- **Bánh:** motor hub Ø160 trục một bên. Trục cụt Ø17 của cam lái nằm đè lên trục motor Ø16, cột bằng 2 bulong chữ U M6 (lòng 20), không hàn.
-- **Lái:** servo DSSERVO DS5180 (80 kg·cm) + tay servo nhôm 18T (lỗ cách tâm 65), 2 thanh giằng (ty ren M8 + rotin M8 ren phải/trái). Cam lái lắp lộn ngược, đổi bên, để tay đòn chĩa ra trước.
-
-## Kết quả kiểm tra (SolidCraft 0.54.1)
-
-- 169 cặp chi tiết: **0 va chạm mới**; 2 mục đã biết (xem dưới).
-- Góc lái giải từ khớp 3D trùng công thức 2D cũ đến 2 chữ số thập phân (tay servo ±40° → 35,09° / 25,08°).
-- 19 lỗ ở 3 tấm DXF trùng bản cũ về vị trí và đường kính; đường viền là cung tròn thật.
-
-## Đã sửa so với bản three.js cũ
-
-- **Tay servo** phải ôm vào then hoa: bản cũ đặt nằm dưới đầu trục (chỉ chạm một điểm).
-- **Tai servo** trong STEP dày ~4,25 mm (spec cũ ghi 2,5 mm); mặt tai hạ 0,2 mm cho phẳng với đáy khay; đai ốc M4 đặt dưới tai ở y = 142,7.
-- **Vít M5** đổi ×12 → ×10 (ke L) và ×10 → ×8 (bát U) vì chạm đáy rãnh 2020. Độ sâu rãnh là số tôi ước lượng, cần đối chiếu thanh 2020 thật.
-- **Bu lông cùm ống** M8×20 → M8×16 (×20 chọc qua vòng vào đệm cao su).
-
-## Việc còn mở
-
-- **Pin đè đầu vít M4 sau của servo** (vít ở z = 98, pin bắt đầu từ z = 98, chồng 3,5 mm). Cần dịch pin hoặc dùng vít chìm. `build.py` đang cho phép va chạm này để bản dựng không fail.
-- **Lái ≥ ~16°: báo thanh giằng trái chạm bulong tay đòn.** Nghi là do viên bi rotin dính liền vỏ nên không xoay quanh bulong; cần tách bi khỏi vỏ rồi quét lại (`--sweep`).
-- **Chưa có mô phỏng xe chạy** (Rapier cũ đã bỏ): dốc 10°, gờ 4 cm, quay vòng. Hướng thử: `motion.simulate` hoặc xuất MJCF/URDF của SolidCraft. Chưa kiểm tra có xử lý bánh lăn có ma sát không.
-- **Chưa có** bảng vật tư (BOM) tự động (SolidCraft có `assembly.bom`), nút "lắp vào xe", mô hình xe đẩy.
-- **Đo trên xe thật:** đường kính ống chân (22), khoảng cách 2 chân (420), độ cao đáy chân (190), đường kính 2 trục motor/cam lái và lòng bulong chữ U.
+- Mọi chi tiết phải **mua sẵn được**, **cắt laser từ DXF** hoặc **mang ra tiệm hàn**: không phay, không tiện.
+- Chi tiết có CAD của hãng thì nạp file STEP của hãng; số đo nào chưa có thì ghi rõ là giả định (ví dụ độ sâu rãnh 2020 trong `models/profile2020.py`).
+- Toạ độ khung A: X trái, Y lên, Z phía trước. SolidCraft dùng X = A.x, Y = −A.z, Z = A.y (phép quay, không phản chiếu).

@@ -1,6 +1,7 @@
 import json
 import lib
 from lib import *
+from hardware import *
 import stage1, stage2
 from stage2 import sfx, KX, PIN_Y, ARM_LEN, HUB_X, AXLE_Y
 

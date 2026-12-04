@@ -4,5 +4,5 @@ dist/
 *.log
 .env*
 
-forma-output/
-/public/models/forma/
+out/
+__pycache__/

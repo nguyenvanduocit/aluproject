@@ -1,5 +1,6 @@
 import math, os
 from lib import *
+from hardware import *
 import stage1
 
 PIN_Y = 96.5          # tâm chốt lái / trục cụt
@@ -125,7 +126,7 @@ def servo_linkage():
     TRAY_BOT = 147
     SV_Z = 60.5; TY = 146.3
     # --- servo: nạp STEP của hãng rồi đặt (CAD -> A: (z, -y+Ty, x+Tz))
-    add("file.insert_step", path=os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "DS5160SSG.stp")))
+    add("file.insert_step", path=os.path.join(MODELS, "servo", "DS5160SSG.stp"))
     Rsv = [[0,0,1],[-1,0,0],[0,-1,0]]
     for b in ("SG-YOUYI", "ZK-LV-YOUYI", "DG-YOUYI", "GE"):
         move([b], M(Rsv, (0, -SV_Z, TY)))

@@ -1,4 +1,6 @@
 from lib import *
+from hardware import *
+import profile2020
 
 # ---------- thông số từ spec.js (mm, khung A) ----------
 SIDEX, P20 = 195, 20
@@ -12,21 +14,8 @@ POST_LEN = RAIL_BOT - POST_BOT       # 81
 SIDE_MID_Z = (FRONT_Z + REAR_Z)/2    # 70
 
 def build_frame():
-    # --- thanh mẫu 2020 (dọc theo SC Z), cắt rãnh chữ T một lần ---
-    for n, L in [("P600", BAR_LEN), ("P410", CROSS_LEN), ("P220", SIDE_LEN), ("P081", POST_LEN)]:
-        add("solid.box", length=20, width=20, height=L, corner=[-10, -10, 0], body_name=n)
-    slot = [(-3.1, 10.5), (3.1, 10.5), (3.1, 8.2), (5.4, 8.2), (5.4, 6.0),
-            (2.6, 3.4), (-2.6, 3.4), (-5.4, 6.0), (-5.4, 8.2), (-3.1, 8.2)]
-    def rot(p, k):
-        x, y = p
-        for _ in range(k): x, y = -y, x
-        return [round(x, 3), round(y, 3)]
-    add("sketch.create", plane="XY", name="Profile2020")
-    for k in range(4):
-        add("sketch.line", points=[rot(p, k) for p in slot], closed=True)
-    add("sketch.circle.center", center=[0, 0], diameter=4.2)
-    add("sketch.finish")
-    add("solid.extrude", distance=BAR_LEN, operation="cut", targets=["P600", "P410", "P220", "P081"])
+    # --- thanh mẫu 2020 (dọc theo SC Z), rãnh chữ T cắt một lần ---
+    profile2020.templates({"P600": BAR_LEN, "P410": CROSS_LEN, "P220": SIDE_LEN, "P081": POST_LEN})
 
     # --- đặt thanh (SC: X=A.x, Y=-A.z, Z=A.y) ---
     move(["P600"], M(RY, (-300, 0, 180)), copy=True, name="bar")

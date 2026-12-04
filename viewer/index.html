@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Module dẫn động 2 bánh — dựng trong SolidCraft</title>
+<title>aluproject viewer</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root { --bg:#0f1318; --panel:#161b22; --line:#262d36; --text:#d7dde5; --dim:#8693a3; --acc:#4da3ff; }
@@ -89,8 +89,8 @@
   <aside>
     <header>
       <div>
-        <h1>Module dẫn động 2 bánh · SolidCraft</h1>
-        <p>Dựng lại từ <code>rc-tow-robot</code> · khung nhôm 2020, cam lái kart, servo, bánh hub Ø160</p>
+        <h1>aluproject</h1>
+        <p></p>
       </div>
       <button id="sheetClose" aria-label="Đóng danh sách">Xong ✕</button>
     </header>
@@ -123,21 +123,24 @@ import * as THREE from 'three';
 import { GLTFLoader } from './vendor/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from './vendor/examples/jsm/controls/OrbitControls.js';
 
-// ---- nhóm (theo tên chi tiết) ----
-const GROUPS = [
-  { id:'khung',  name:'Khung nhôm 2020',            color:0xb9c2cc, test:n=>/^(bar|cross_|side_|post_)/.test(n) },
-  { id:'ke',     name:'Ke góc 2020',                color:0x8fa3b8, test:n=>/^keGoc_[^_]+_[^_]+$/.test(n) },
-  { id:'khay',   name:'Khay nhôm, pin, mạch',       color:0xd9a441, test:n=>/^(tray|pin_36V|mach_dk)$/.test(n) },
-  { id:'xe',     name:'Phía xe đẩy (chân, ke L, cùm)', color:0x7fb069, test:n=>/^(chan_|keL_[LR]$|cum_)/.test(n) },
-  { id:'batu',   name:'Bát chữ U trụ lái',          color:0xe07a5f, test:n=>/^(batU_[LR]$|chotlai_)/.test(n) },
-  { id:'cam',    name:'Cam lái kart + trục motor',  color:0xc77dff, test:n=>/^(camlai_|trucmotor_)/.test(n) },
-  { id:'ubolt',  name:'Bulong chữ U M6 + bản mã',   color:0x2ec4b6, test:n=>/^ubolt_/.test(n) },
-  { id:'banh',   name:'Bánh hub Ø160',              color:0x3a3f47, test:n=>/^banh_/.test(n) },
-  { id:'servo',  name:'Servo DS5160 + tay servo',   color:0xff6b9d, test:n=>/^(SG-|ZK-|DG-|GE$|tayservo|servo_)/.test(n) },
-  { id:'giang',  name:'Thanh giằng lái',            color:0xffd166, test:n=>/^thanggiang_/.test(n) },
-  { id:'oc',     name:'Ốc vít, long đen, T-nut',    color:0x5c6672, test:()=>true },
-];
-const groupOf = n => GROUPS.find(g => g.test(n));
+// ---- dự án: ?p=<tên> -> projects/<tên>/viewer.json (tiêu đề, đường dẫn GLB, nhóm theo tên chi tiết) ----
+const params = new URLSearchParams(location.search);
+let pid = params.get('p');
+const fail = (html) => { document.getElementById('loadTxt').innerHTML = html; throw new Error('viewer: dừng'); };
+if (!pid) {
+  const list = await (await fetch('/projects.json')).json();
+  if (list.length === 1) pid = list[0].id;
+  else fail('Chọn dự án:<br>' + list.map(x => `<a href="?p=${x.id}" style="color:#4da3ff">${x.title}</a>${x.built ? '' : ' (chưa dựng)'}`).join('<br>'));
+}
+const base = `../projects/${pid}/`;
+const cfgRes = await fetch(base + 'viewer.json');
+if (!cfgRes.ok) fail(`Không có projects/${pid}/viewer.json`);
+const cfg = await cfgRes.json();
+document.title = cfg.title + ' · aluproject'; document.querySelector('h1').textContent = cfg.title;
+document.querySelector('header p').textContent = 'aluproject / ' + pid;
+const GROUPS = (cfg.groups?.length ? cfg.groups : [{ id:'all', name:'Tất cả', color:'#9aa5b1', re:'.*' }])
+  .map(g => ({ id:g.id, name:g.name, color:parseInt(g.color.replace('#',''), 16), test:(rx => n => rx.test(n))(new RegExp(g.re)) }));
+const groupOf = n => GROUPS.find(g => g.test(n)) || GROUPS[GROUPS.length-1];
 const pretty = n => n.replace(/_/g,' ');
 
 const canvas = document.getElementById('c');
@@ -174,7 +177,7 @@ const matFor = (g, ghost) => {
 const hiMat = new THREE.MeshStandardMaterial({ color:0xffffff, emissive:0x4da3ff, emissiveIntensity:0.55, metalness:0.2, roughness:0.4 });
 
 const loadTxt = document.getElementById('loadTxt'), loadBar = document.querySelector('#bar i');
-const gltf = await new GLTFLoader().loadAsync('./assembly.glb', (e) => {
+const gltf = await new GLTFLoader().loadAsync(base + (cfg.model || 'out/assembly.glb'), (e) => {
   const tot = e.total || 15221012, pct = Math.min(100, Math.round(e.loaded / tot * 100));
   loadTxt.textContent = 'Đang tải mô hình… ' + pct + '% (' + (e.loaded/1048576).toFixed(1) + ' MB)'; loadBar.style.width = pct + '%';
 });
