@@ -5,7 +5,7 @@ button { border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; paddin
 button.on { background: #2563eb; color: #fff; border-color: #2563eb; }
 #side { position: fixed; right: 0; top: 0; bottom: 0; width: 380px; background: #fff; border-left: 1px solid #d1d5db; display: flex; flex-direction: column; }
 .tabs { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid #e5e7eb; }
-.tabs button { flex: 1; }
+.tabs button { flex: 1; padding-inline: 3px; white-space: nowrap; }
 .tab { overflow: auto; padding: 8px 10px; flex: 1; }
 #info { padding: 8px 10px; border-bottom: 1px solid #e5e7eb; min-height: 64px; background: #f8fafc; }
 #info .name { font-weight: 600; }
@@ -18,12 +18,32 @@ button.on { background: #2563eb; color: #fff; border-color: #2563eb; }
 table { width: 100%; border-collapse: collapse; font-size: 12px; }
 td, th { border-bottom: 1px solid #e5e7eb; padding: 3px 4px; text-align: left; vertical-align: top; }
 th { background: #f3f4f6; }
-.draw { margin-bottom: 14px; }
-.draw .svgbox { border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden; background: #fff; }
-.draw .svgbox svg { width: 100%; height: auto; display: block; }
 .label3d { background: rgba(17,24,39,.85); color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 11px; white-space: nowrap; pointer-events: none; }
 #side .head { display: flex; justify-content: space-between; align-items: center; padding: 10px 10px 0; }
 #side .head a { color: #2563eb; text-decoration: none; }
 .views { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 #explode { width: 100%; }
 label.tg { display: flex; align-items: center; gap: 6px; padding: 3px 0; cursor: pointer; }
+
+#tab-slice { padding: 16px; }
+#tab-slice label { display: block; font-weight: 600; }
+#tab-slice select, #tab-slice input[type="number"] { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; padding: 6px; background: #fff; }
+@media (max-width: 700px) {
+  #view { inset: 0 0 54% 0; }
+  #side { top: 46%; width: 100%; border-left: 0; border-top: 1px solid #d1d5db; }
+}
+
+#tab-cad label { display: block; font-weight: 600; }
+#cad-part { width: 100%; margin-top: 4px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; background: #fff; font: inherit; }
+#cad-status:empty { display: none; }
+.cad-actions { display: flex; gap: 8px; align-items: center; }
+#cad-step { padding: 4px 9px; border-radius: 6px; background: #2563eb; color: #fff; text-decoration: none; }
+
+.tabs { flex-wrap: wrap; }
+#physics-actions { margin: 0; border: 1px solid #cbd5e1; border-radius: 6px; }
+#physics-actions legend, #physics-actions > label:first-of-type { font-weight: 600; }
+#physics-part { display: block; width: 100%; margin: 4px 0 10px; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; font: inherit; }
+#physics-motion { display: block; margin: 8px 0; font-variant-numeric: tabular-nums; }
+.physics-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+
+#physics-connections { white-space: pre-line; }

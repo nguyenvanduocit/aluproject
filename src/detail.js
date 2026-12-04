@@ -3,15 +3,15 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { strollerBodyMesh, rearWheelMesh } from './design/strollerModel.js';
 import { buildAssembly, billOfMaterials } from './design/assembly.js';
-import { plateToSVG, plateToDXF } from './design/drawings.js';
 import { SPEC } from './design/spec.js';
 import { createLinkage } from './design/linkage.js';
+import { createCadPreview } from './cad-preview.js';
 import { poseTieRod } from './design/geom.js';
 
 // ---------------------------------------------------------------- scene (units: mm)
 const view = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+let physicsActive = false;
 renderer.shadowMap.enabled = true;
 renderer.localClippingEnabled = true;
 view.appendChild(renderer.domElement);
@@ -44,6 +44,12 @@ controls.enableDamping = true;
 
 function resize() {
   const w = view.clientWidth, h = view.clientHeight;
+  // Keep the simulation viewport responsive on large or high-DPI displays.
+  // CSS sizing and pointer coordinates still use the full viewport.
+  const pixelRatio = physicsActive
+    ? Math.min(devicePixelRatio, Math.sqrt(720_000 / (w * h)))
+    : Math.min(devicePixelRatio, 2);
+  if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
   renderer.setSize(w, h);
   labelRenderer.setSize(w, h);
   camera.aspect = w / h;
@@ -181,7 +187,7 @@ function select(p) {
   infoEl.innerHTML = `<div class="name">${p.name}</div>
     <div class="muted">${GROUP_TITLE[p.group] ?? ''}${p.massKg ? ` · ${(p.massKg * 1000).toFixed(0)} g` : ''}</div>
     ${i.material ? `<div>Vật liệu: ${i.material}</div>` : ''}${i.dims ? `<div>Kích thước: ${i.dims}</div>` : ''}
-    ${i.note ? `<div class="muted">${i.note}</div>` : ''}${p.drawing ? '<div class="muted">Có bản vẽ ở tab "Bản vẽ".</div>' : ''}`;
+    ${i.note ? `<div class="muted">${i.note}</div>` : ''}${p.drawing ? '<div class="muted">Có model và file DXF ở tab CAD.</div>' : ''}`;
   const box = new THREE.Box3().setFromObject(p.obj);
   box.getCenter(label.position);
   label.position.y = box.max.y + 8;
@@ -194,7 +200,7 @@ const ray = new THREE.Raycaster();
 let down = null;
 renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
 renderer.domElement.addEventListener('pointerup', (e) => {
-  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+  if (!controls.enabled || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
   const r = renderer.domElement.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
   const hits = ray.intersectObjects(parts.filter((p) => p.obj.visible).map((p) => p.obj), true)
@@ -226,33 +232,14 @@ const partsTab = document.getElementById('tab-parts');
   });
 }
 
-// ---------------------------------------------------------------- drawings
-const drawTab = document.getElementById('tab-draw');
-{
-  const download = (name, text, type) => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([text], { type }));
-    a.download = name;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
-  drawTab.innerHTML = '<div class="muted" style="margin-bottom:8px">Bản vẽ sinh trực tiếp từ <code>src/design/spec.js</code>. SVG in đúng tỉ lệ 1:1 (in 100%). DXF dùng cho cắt laser / CNC (lớp CUT = biên, HOLES = lỗ).</div>';
-  plates.forEach((def, i) => {
-    const svg = plateToSVG(def);
-    const box = document.createElement('div');
-    box.className = 'draw';
-    box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-      <b>${def.name}</b><span><button data-svg="${i}">SVG</button> <button data-dxf="${i}">DXF</button></span></div>
-      <div class="svgbox">${svg}</div>`;
-    drawTab.appendChild(box);
-  });
-  drawTab.addEventListener('click', (e) => {
-    const s = e.target.dataset.svg, d = e.target.dataset.dxf;
-    if (s !== undefined) download(`${plates[s].id}.svg`, plateToSVG(plates[s]), 'image/svg+xml');
-    if (d !== undefined) download(`${plates[d].id}.dxf`, plateToDXF(plates[d]), 'application/dxf');
-  });
+// ---------------------------------------------------------------- CAD downloads
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
-
 // ---------------------------------------------------------------- BOM
 const bomTab = document.getElementById('tab-bom');
 {
@@ -265,16 +252,59 @@ const bomTab = document.getElementById('tab-bom');
 }
 
 // tabs
+let cadPreview;
+let cadActive = false;
+let physicsPreview;
+let physicsLoading;
 document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
-  for (const t of ['view', 'parts', 'draw', 'bom']) document.getElementById(`tab-${t}`).hidden = t !== b.dataset.tab;
+  document.querySelectorAll('#side .tab').forEach((tab) => { tab.hidden = tab.id !== `tab-${b.dataset.tab}`; });
+  cadActive = b.dataset.tab === 'cad';
+  const wasPhysics = physicsActive;
+  physicsActive = b.dataset.tab === 'physics';
+  if (physicsActive !== wasPhysics) resize();
+  const separateView = cadActive || physicsActive;
+  controls.enabled = !separateView;
+  labelRenderer.domElement.hidden = separateView;
+  infoEl.hidden = separateView;
+  if (cadActive) {
+    cadPreview ??= createCadPreview(renderer, plates, download);
+  }
+  if (cadPreview) cadPreview.controls.enabled = cadActive;
+  if (physicsPreview) {
+    physicsPreview.controls.enabled = physicsActive;
+    if (!physicsActive) physicsPreview.pause();
+  }
+  if (physicsActive && !physicsLoading) {
+    document.getElementById('physics-status').textContent = 'Đang tải Rapier…';
+    physicsLoading = import('./physics-preview.js')
+      .then(({ createPhysicsPreview }) => createPhysicsPreview(renderer))
+      .then((preview) => {
+        physicsPreview = preview;
+        preview.controls.enabled = physicsActive;
+      })
+      .catch((error) => {
+        console.error(error);
+        document.getElementById('physics-status').textContent = 'Không mở được bài thử. Chọn lại tab để thử lại.';
+        physicsLoading = undefined;
+      });
+  }
 }));
 
 // ---------------------------------------------------------------- loop
 function loop() {
-  controls.update();
-  renderer.render(scene, camera);
-  labelRenderer.render(scene, camera);
+  if (physicsActive) {
+    const clippingPlanes = renderer.clippingPlanes;
+    renderer.clippingPlanes = [];
+    physicsPreview?.render();
+    renderer.clippingPlanes = clippingPlanes;
+  }
+  else if (cadActive) cadPreview.render();
+  else {
+    controls.update();
+    renderer.render(scene, camera);
+    labelRenderer.render(scene, camera);
+  }
   requestAnimationFrame(loop);
 }
 loop();

@@ -7,14 +7,34 @@ npm install
 npm run dev     # http://localhost:5173
 npm test        # bộ kiểm tra vật lý + hình học, chạy không cần trình duyệt
 npm run drawings  # xuất bản vẽ SVG/DXF ra drawings/
+npm run forma:plates  # dựng khay pin, tấm lưng và tai bát chữ U bằng Forma
 ```
+
+Lệnh `forma:plates` đọc cùng biên dạng và tọa độ lỗ mà bản vẽ DXF sử dụng, rồi
+xuất GLB, STEP dạng mặt phẳng tam giác, PNG bốn góc nhìn và mã Forma vào
+`forma-output/`. Lệnh kiểm tra độ kín, số lỗ xuyên và sai số thể tích so với
+bản vẽ. Dùng `npm run forma:tray` để chỉ xuất khay hoặc
+`npm run forma:plates -- u-ear` để chỉ xuất tai bát. Dùng DXF trong `drawings/`
+để đặt cắt laser và xem ghi chú lắp hàn trong bản vẽ.
+
+Tab **CAD** trên trang chi tiết tải model Forma để xoay và thu phóng, kèm nút
+tải STEP và DXF. `npm run dev` và `npm run build` tự xuất model cho web.
+
+Tab **Vật lý** chạy thử trọng lực với một thân Rapier cho mỗi mục linh kiện
+trong module. Chọn một mục để giữ cố định hoặc tháo, rồi thả cụm và đọc độ dịch
+chuyển. Các cụm được mô hình hóa thành một mục, như bát chữ U đã hàn, di chuyển
+cùng nhau. Bài thử tạo khớp cứng, khớp quay và khớp cầu từ các mối lắp, và ngắt mối
+bắt vít khi thiếu vít hoặc đai ốc tương ứng. Vít song song được đếm riêng.
+Collider dùng hình bao lồi hoặc hộp. Tiếp xúc nội bộ giữa các chi tiết còn nối
+với nhau được bỏ qua để hình bao xấp xỉ không tạo lực giả. Mô hình chưa tính
+ren, lực siết hoặc tải phá hỏng. Chế độ mô phỏng lái dùng cấu hình vật lý riêng.
 
 ## Bản chi tiết (`/detail.html`)
 Toàn bộ kích thước nằm trong **`src/design/spec.js`** (đơn vị mm). Từ đó sinh ra 3 thứ:
 mô hình 3D chi tiết (có ốc vít), khối va chạm cho mô phỏng, và bản vẽ gia công.
 **Cần đo xe thật rồi sửa:** `legD` (đường kính ống chân trước), `legSpacing` (khoảng cách 2 chân), `legBottomY` (chiều cao đáy chân khi tháo bánh xoay).
 
-Trang chi tiết có: tháo rời (exploded), mặt cắt, bấm vào chi tiết để xem vật liệu/kích thước/ghi chú, tab **Bản vẽ** (SVG 1:1 + DXF cắt laser) và tab **Vật tư** (đếm đủ ốc vít, T-nut, ke góc).
+Trang chi tiết có: tháo rời (exploded), mặt cắt, bấm vào chi tiết để xem vật liệu/kích thước/ghi chú, tab **CAD** (xem model và tải STEP/DXF) và tab **Vật tư** (đếm đủ ốc vít, T-nut, ke góc).
 `npm run drawings` xuất mọi bản vẽ ra thư mục `drawings/`.
 
 **Nguyên tắc:** mọi chi tiết đều phải mua sẵn được (tiệm kim khí, Shopee, kit kart, phụ tùng xe cân bằng), đặt cắt laser từ file DXF trong `drawings/` (không phải phay/tiện), hoặc mang ra tiệm hàn.

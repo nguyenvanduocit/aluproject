@@ -20,6 +20,13 @@ export function buildAssembly() {
   const S = SPEC;
   const Y = S.y;
   const parts = [];
+  const connections = [];
+  const connect = (a, b, options = {}) => {
+    connections.push({ a, b, kind: 'fixed', ...options });
+  };
+  const retain = (parent, ...items) => {
+    for (const item of items) connect(parent, item.id, { hardware: true });
+  };
   const add = (p) => { parts.push(p); return p; };
   const at = (obj, x, y, z) => { obj.position.set(x, y, z); return obj; };
   /** 2020 corner bracket with its inner corner at `corner`, leg A running along `a`, leg B along `b` (unit vectors).
@@ -33,6 +40,31 @@ export function buildAssembly() {
   };
   const hw = (group, obj, explode, name = null) =>
     add({ id: `hw${parts.length}`, name: name ?? obj.userData.bom, group, obj, explode, hardware: true, massKg: obj.userData.massKg });
+
+  // The standard 2020 bracket has one M5 fastener on each leg. Locate
+  // the fasteners from the same bracket transform used by the assembly.
+  function fastenBracket(bracket, first, second) {
+    bracket.obj.updateMatrixWorld(true);
+    const mesh = bracket.obj.children[0]?.userData.bom ? bracket.obj.children[0] : bracket.obj;
+    for (const [parent, point, normal] of [
+      [first, new THREE.Vector3(10, 3, 0), new THREE.Vector3(0, 1, 0)],
+      [second, new THREE.Vector3(3, 10, 0), new THREE.Vector3(1, 0, 0)],
+    ]) {
+      point.applyMatrix4(mesh.matrixWorld);
+      normal.transformDirection(mesh.matrixWorld);
+      const screw = buttonScrew(5, 8);
+      screw.position.copy(point);
+      screw.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+      const nut = tNut();
+      nut.position.copy(point).addScaledVector(normal, -3);
+      nut.quaternion.copy(screw.quaternion);
+      const boltPart = hw('module', screw, bracket.explode);
+      const nutPart = hw('module', nut, bracket.explode);
+      retain(bracket.id, boltPart);
+      retain(parent, nutPart);
+      connect(bracket.id, parent, { label: 'Ke góc 2020 · M5', requires: [boltPart.id, nutPart.id] });
+    }
+  }
 
   // ============================================================ STROLLER SIDE
   const legX = S.legSpacing / 2;
@@ -80,10 +112,13 @@ export function buildAssembly() {
       collider: { half: [LM.ll / 2, LM.lh / 2, LM.lw / 2], pos: [sx * (flangeX + LM.ll / 2), Y.barTop + LM.lh / 2, 0] },
       info: { material: 'Mua ở tiệm kim khí / Shopee: "ke góc L thép 50x50"', note: 'Cánh nằm bắt xuống rãnh trên thanh 2020 bằng M5 + T-nut. Cánh đứng bắt cùm ống bằng M8.' },
     });
-    hw('stroller', at(washer(5, 12, 1), sx * (flangeX + LM.ll - 15), Y.barTop + LM.lt + 1, 0), [sx * 60, 160, 0]);
-    hw('stroller', at(buttonScrew(5, 12), sx * (flangeX + LM.ll - 15), Y.barTop + LM.lt + 1, 0), [sx * 60, 180, 0]);
+    const barWasher = hw('stroller', at(washer(5, 12, 1), sx * (flangeX + LM.ll - 15), Y.barTop + LM.lt + 1, 0), [sx * 60, 160, 0]);
+    const barBolt = hw('stroller', at(buttonScrew(5, 12), sx * (flangeX + LM.ll - 15), Y.barTop + LM.lt + 1, 0), [sx * 60, 180, 0]);
     parts[parts.length - 1].boltX = flangeX + LM.ll - 15; // must land on the cross bar
-    hw('stroller', at(tNut(), sx * (flangeX + LM.ll - 15), Y.barTop - 2, 0), [sx * 60, 70, 0]);
+    const barNut = hw('stroller', at(tNut(), sx * (flangeX + LM.ll - 15), Y.barTop - 2, 0), [sx * 60, 70, 0]);
+    retain(`lbracket${sx}`, barWasher, barBolt);
+    retain('bar', barNut);
+    connect('bar', `lbracket${sx}`, { label: 'Ke chân · M5', requires: [barBolt.id, barNut.id] });
     // pipe clamp: rubber-lined ring + M8 boss pointing outboard
     const pc = new THREE.Group();
     const ring = tube(2 * (ringR + LM.ringT), 2 * ringR, LM.ringW, MAT.zinc, 'x');
@@ -99,8 +134,10 @@ export function buildAssembly() {
       obj: at(pc, sx * legX, Y.barTop + LM.clampY, 0), explode: [0, 160, 0], massKg: 0.06,
       info: { material: 'Mua ở tiệm điện nước / Shopee: "cùm treo ống có cao su phi 21-22, ren M8"', note: 'Siết cùm quanh ống chân; đáy ống đứng trên mặt thanh 2020.' },
     });
-    hw('stroller', at(orient(washer(8), sx > 0 ? '-x' : '+x'), sx * (flangeX + LM.lt + 1.6), Y.barTop + LM.clampY, 0), [sx * 120, 160, 0]);
-    hw('stroller', at(orient(hexBolt(8, 20), sx > 0 ? '-x' : '+x'), sx * (flangeX + LM.lt + 1.6), Y.barTop + LM.clampY, 0), [sx * 140, 160, 0]);
+    const clampWasher = hw('stroller', at(orient(washer(8), sx > 0 ? '-x' : '+x'), sx * (flangeX + LM.lt + 1.6), Y.barTop + LM.clampY, 0), [sx * 120, 160, 0]);
+    const clampBolt = hw('stroller', at(orient(hexBolt(8, 20), sx > 0 ? '-x' : '+x'), sx * (flangeX + LM.lt + 1.6), Y.barTop + LM.clampY, 0), [sx * 140, 160, 0]);
+    retain(`lbracket${sx}`, clampWasher, clampBolt);
+    connect(`lbracket${sx}`, `pipeclamp${sx}`, { label: 'Cùm chân · M8', requires: [clampBolt.id] });
   }
 
   // module 2020 frame, bolted straight under the cross bar
@@ -136,8 +173,13 @@ export function buildAssembly() {
       wrap.rotation.y = sx > 0 ? (sz > 0 ? Math.PI : -Math.PI / 2) : (sz > 0 ? Math.PI / 2 : 0);
       at(wrap, sx * (V.sideX - S.P / 2), railY, cz - sz * (S.P / 2));
       wrap.userData = br.userData;
-      hw('module', wrap, [sx * 15, -100, sz * 15]);
-      for (let k = 0; k < 2; k++) hw('module', at(tNut(), sx * V.sideX, railY, cz - sz * 30), [sx * 15, -100, 0]);
+      const bracket = hw('module', wrap, [sx * 15, -100, sz * 15]);
+      // The first leg can point along either rail after the corner rotation.
+      wrap.updateMatrixWorld(true);
+      const firstLeg = new THREE.Vector3(1, 0, 0).transformDirection(br.matrixWorld);
+      const frameRails = [`cross${cz}`, `side${sx}`];
+      if (Math.abs(firstLeg.z) > 0.5) frameRails.reverse();
+      fastenBracket(bracket, ...frameRails);
     }
   }
 
@@ -170,9 +212,14 @@ export function buildAssembly() {
     info: { material: trayDef.material, note: 'Pin và mạch nằm TRÊN khay, trong lòng khung 2020, buộc bằng dây dán; chỉ servo lái treo dưới khay.' },
   });
   for (const [u, v] of trayBolts) {
-    hw('module', at(orient(buttonScrew(5, 8), '+y'), u, trayBot, v), [0, -190, 0]);
-    hw('module', at(orient(tNut(), '+y'), u, railBot + 2, v), [0, -120, 0]);
+    const screw = hw('module', at(orient(buttonScrew(5, 8), '+y'), u, trayBot, v), [0, -190, 0]);
+    const nut = hw('module', at(orient(tNut(), '+y'), u, railBot + 2, v), [0, -120, 0]);
+    retain('tray', screw);
+    retain(`cross${v}`, nut);
+    connect('tray', `cross${v}`, { label: 'Khay → khung · M5', requires: [screw.id, nut.id] });
   }
+  connect('tray', 'battery', { label: 'Dây đai pin' });
+  connect('tray', 'controller', { label: 'Dây giữ mạch' });
   {
     const g = new THREE.Group();
     const box = new THREE.Mesh(new THREE.BoxGeometry(bat.w, bat.h, bat.d), MAT.battery);
@@ -212,9 +259,7 @@ export function buildAssembly() {
         const br = cornerBracket2020();
         br.rotation.y = sz > 0 ? -Math.PI / 2 : Math.PI / 2;
         at(br, sx * V.sideX, V.railTop, sz * (S.P / 2));
-        hw('module', br, [0, 60, sz * 20]);
-        hw('module', at(tNut(), sx * V.sideX, V.railTop - 1, sz * 25), [0, 0, sz * 20]);
-        hw('module', at(orient(tNut(), sz > 0 ? '-z' : '+z'), sx * V.sideX, Y.barBot + 10, sz * (S.P / 2 - 2)), [0, 60, sz * 20]);
+        fastenBracket(hw('module', br, [0, 60, sz * 20]), `side${sx}`, 'bar');
       }
     }
     // kingpin posts (2020, under the side rails)
@@ -230,7 +275,8 @@ export function buildAssembly() {
       });
       for (const sz of [-1, 1]) {
         // under the side rail, on the front/back face of the post
-        hw('module', bracketAt([sx * V.sideX, railBot, sz * (S.P / 2)], [0, 0, sz], [0, -1, 0]), [sx * 40, -100, sz * 20]);
+        const bracket = hw('module', bracketAt([sx * V.sideX, railBot, sz * (S.P / 2)], [0, 0, sz], [0, -1, 0]), [sx * 40, -100, sz * 20]);
+        fastenBracket(bracket, `side${sx}`, `post${sx}`);
       }
     }
 
@@ -292,14 +338,23 @@ export function buildAssembly() {
         info: { material: 'Cam lái mua lẻ thường không kèm bát này → 1 tấm lưng + 2 tai thép 3 mm cắt laser (u-back.dxf, u-ear.dxf), mang ra tiệm hàn thành chữ U. Nếu bộ kit có sẵn bát chữ U/C thì dùng luôn, đo lòng bát rồi sửa earGap.', dims: `lòng ${K.earGap} mm, tai dài ${earLen + earR} mm`, note: 'Lưng U bắt vào rãnh ngoài trụ 2020 bằng 2 vít M5 + T-nut (lỗ đã có trên bản vẽ).' },
       });
       for (const y of [pinY - 12, pinY + 12]) {
-        hw('module', at(orient(buttonScrew(5, 10), sx > 0 ? '-x' : '+x'), sx * (K.uBaseX + K.earT), y, 0), [sx * 90, -100, 0]);
-        hw('module', at(orient(tNut(), sx > 0 ? '-x' : '+x'), sx * (K.uBaseX - 2), y, 0), [sx * 30, -100, 0]);
+        const screw = hw('module', at(orient(buttonScrew(5, 10), sx > 0 ? '-x' : '+x'), sx * (K.uBaseX + K.earT), y, 0), [sx * 90, -100, 0]);
+        const nut = hw('module', at(orient(tNut(), sx > 0 ? '-x' : '+x'), sx * (K.uBaseX - 2), y, 0), [sx * 30, -100, 0]);
+        retain(`ubracket${sx}`, screw);
+        retain(`post${sx}`, nut);
+        connect(`ubracket${sx}`, `post${sx}`, { label: 'Bát U → trụ · M5', requires: [screw.id, nut.id] });
       }
       // kingpin M10 + washers
-      hw('module', at(washer(10), sx * K.kingpinX, earTopBot + K.earT + 2, 0), [sx * 60, 40, 0]);
-      hw('module', at(hexBolt(10, 65), sx * K.kingpinX, earTopBot + K.earT + 2, 0), [sx * 60, 120, 0], 'Chốt lái: bu lông M10×65 (kèm kit)');
-      hw('module', at(hexNut(10, true), sx * K.kingpinX, earBotTop - K.earT, 0), [sx * 60, -160, 0]);
-      for (const y of [earTopBot, earBotTop + 1.5]) hw('knuckle', at(washer(10, 22, 1.5, 'Long đen chặn M10 Ø22 (đệm cam lái)'), sx * K.kingpinX, y, 0), [sx * 120, -100, 0]);
+      const topWasher = hw('module', at(washer(10), sx * K.kingpinX, earTopBot + K.earT + 2, 0), [sx * 60, 40, 0]);
+      const kingpin = hw('module', at(hexBolt(10, 65), sx * K.kingpinX, earTopBot + K.earT + 2, 0), [sx * 60, 120, 0], 'Chốt lái: bu lông M10×65 (kèm kit)');
+      const kingpinNut = hw('module', at(hexNut(10, true), sx * K.kingpinX, earBotTop - K.earT, 0), [sx * 60, -160, 0]);
+      retain(`ubracket${sx}`, topWasher, kingpin);
+      retain(kingpin.id, kingpinNut);
+      connect(`ubracket${sx}`, `knuckle${sx}`, {
+        kind: 'revolute', label: 'Chốt lái · M10', axis: [0, 1, 0], anchor: [sx * K.kingpinX, pinY, 0],
+        limits: [-K.steerMaxDeg, K.steerMaxDeg].map(THREE.MathUtils.degToRad), requires: [kingpin.id, kingpinNut.id],
+      });
+      for (const y of [earTopBot, earBotTop + 1.5]) retain(kingpin.id, hw('knuckle', at(washer(10, 22, 1.5, 'Long đen chặn M10 Ø22 (đệm cam lái)'), sx * K.kingpinX, y, 0), [sx * 120, -100, 0]));
 
       // knuckle (rotating about the kingpin): kit tube + arm + stub (cut just short of the motor)
       const tubeLen = K.earGap - 3;
@@ -359,9 +414,12 @@ export function buildAssembly() {
         plate.position.y = stubTop - ay + UB.plate.t / 2;
         ug.add(plate);
         ug.userData = { bom: `Bulong chữ U M${UB.d} lòng ${UB.inner} mm (ống phi 21), kèm bản mã + 2 đai ốc`, massKg: 0.04 };
-        hw('knuckle', at(ug, sx * (clampCx + dx), ay, 0), [sx * 150, -170, 0], ug.userData.bom);
-        parts[parts.length - 1].side = sx;
-        for (const z of [-ubR, ubR]) hw('knuckle', at(orient(hexNut(UB.d, true), '+y'), sx * (clampCx + dx), stubTop + UB.plate.t, z), [sx * 150, -40, 0]);
+        const clamp = hw('knuckle', at(ug, sx * (clampCx + dx), ay, 0), [sx * 150, -170, 0], ug.userData.bom);
+        clamp.side = sx;
+        const nuts = [-ubR, ubR].map((z) => hw('knuckle', at(orient(hexNut(UB.d, true), '+y'), sx * (clampCx + dx), stubTop + UB.plate.t, z), [sx * 150, -40, 0]));
+        retain(`knuckle${sx}`, clamp);
+        retain(clamp.id, ...nuts);
+        connect(`knuckle${sx}`, `kaxle${sx}`, { label: 'Kẹp trục motor · U-bolt', requires: [clamp.id, ...nuts.map((nut) => nut.id)] });
       }
     }
 
@@ -397,8 +455,12 @@ export function buildAssembly() {
     });
     for (const ex of [-1, 1]) for (const ez of [-1, 1]) {
       const x = (ex * CAD.holeW) / 2, z = Tz + (ez * CAD.holeL) / 2;
-      hw('module', at(socketScrew(4, 12), x, spY + T.t, z), [0, 40, 0]);
-      hw('module', at(hexNut(4, true), x, spY - CAD.earT, z), [0, -200, 0]);
+      const screw = hw('module', at(socketScrew(4, 12), x, spY + T.t, z), [0, 40, 0]);
+      const nut = hw('module', at(hexNut(4, true), x, spY - CAD.earT, z), [0, -200, 0]);
+      retain('tray', screw);
+      retain(screw.id, nut);
+      const hole = trayDef.holes.find((h) => h.d === 4.5 && Math.hypot(h.u - x, h.v + T.z - z) < 0.1);
+      connect('tray', 'servo', { label: 'Servo → khay · M4', requires: [screw.id, nut.id], aligned: Boolean(hole) && Math.hypot(screw.obj.position.x - nut.obj.position.x, screw.obj.position.z - nut.obj.position.z) < 0.1 });
     }
     // horn on the spline (spline end = CAD y 23.7)
     const splineY = cadToA(CAD.shaftX, CAD.splineTop, 0)[1];
@@ -419,8 +481,10 @@ export function buildAssembly() {
     const tipZ = SVO.shaftZ + SVO.hornDir * SVO.hornR;
     const hornBot = hornY - SVO.hornT / 2;
     const tipY = { 1: hornBot - 1 - RE.B / 2, '-1': hornBot - 1 - RE.B - 1 - RE.B / 2 };
-    hw('module', at(orient(socketScrew(8, 40), '+y'), 0, tipY['-1'] - RE.B / 2 - 1, tipZ), [0, -260, 0], 'Vít M8×40 + long đen + đai ốc khoá (2 rotin vào đầu tay servo)');
-    parts[parts.length - 1].dynamic = 'hornbolt';
+    const hornBolt = hw('module', at(orient(socketScrew(8, 40), '+y'), 0, tipY['-1'] - RE.B / 2 - 1, tipZ), [0, -260, 0], 'Vít M8×40 + long đen + đai ốc khoá (2 rotin vào đầu tay servo)');
+    hornBolt.dynamic = 'hornbolt';
+    retain('horn', hornBolt);
+    connect('servo', 'horn', { label: 'Tay servo · trục spline giữ tại vị trí trung tâm' });
     const eyeY = K.armY - K.armT / 2 - 1 - RE.B / 2; // rod end under the steering arm
     for (const sx of [-1, 1]) {
       const kn = parts.find((p) => p.group === 'knuckle' && p.pivot && p.side === sx);
@@ -433,8 +497,16 @@ export function buildAssembly() {
       poseTieRod(tr, new THREE.Vector3(0, tipY[sx], tipZ), new THREE.Vector3(...kn.eye));
       parts[parts.length - 1].info = { dims: `Tâm–tâm ${new THREE.Vector3(0, tipY[sx], tipZ).distanceTo(new THREE.Vector3(...kn.eye)).toFixed(0)} mm, ty ren M8 dài ${tr.userData.rodLen.toFixed(0)} mm (ăn ren ${RE.thread} mm mỗi đầu)`, note: 'Rotin một đầu ren trái một đầu ren phải: vặn ty ren để chỉnh độ chụm, rồi siết 2 đai ốc hãm.' };
       // M8 bolt through the steering-arm eye from the top, rod end under the arm (rotates with the knuckle)
-      hw('knuckle', at(buttonScrew(8, 30), kn.eye[0], K.armY + K.armT / 2, kn.eye[2]), [sx * 120, -60, 0], 'Vít đầu dù M8×30 + đai ốc khoá (bắt rotin vào tay đòn; đầu thấp để lọt dưới thanh 2020)');
-      hw('knuckle', at(hexNut(8, true), kn.eye[0], eyeY - RE.B / 2 - 1, kn.eye[2]), [sx * 120, -120, 0]);
+      const screw = hw('knuckle', at(buttonScrew(8, 30), kn.eye[0], K.armY + K.armT / 2, kn.eye[2]), [sx * 120, -60, 0], 'Vít đầu dù M8×30 + đai ốc khoá (bắt rotin vào tay đòn; đầu thấp để lọt dưới thanh 2020)');
+      const nut = hw('knuckle', at(hexNut(8, true), kn.eye[0], eyeY - RE.B / 2 - 1, kn.eye[2]), [sx * 120, -120, 0]);
+      retain(`knuckle${sx}`, screw);
+      retain(screw.id, nut);
+      connect('horn', `tierod${sx}`, {
+        kind: 'spherical', label: 'Rotin → tay servo', anchor: [0, tipY[sx], tipZ], requires: [hornBolt.id],
+      });
+      connect(`knuckle${sx}`, `tierod${sx}`, {
+        kind: 'spherical', label: 'Rotin → cam lái', anchor: kn.eye, requires: [screw.id, nut.id],
+      });
     }
   }
 
@@ -448,7 +520,13 @@ export function buildAssembly() {
     });
   }
 
-  return { parts, plates: [uBackDef, uEarDef, trayDef].filter(Boolean) };
+  for (const sx of [-1, 1]) {
+    connect(`kaxle${sx}`, `wheel${sx}`, {
+      kind: 'revolute', label: 'Ổ bi motor bánh', axis: [1, 0, 0], anchor: [sx * V.hubX, Y.axle, 0],
+    });
+  }
+
+  return { parts, connections, plates: [uBackDef, uEarDef, trayDef].filter(Boolean) };
 }
 
 /** Group parts' hardware into a counted BOM. */

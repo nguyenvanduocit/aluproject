@@ -10,7 +10,7 @@
   <div id="view"></div>
   <div id="side">
     <div class="head"><b>Chi tiết module</b><a href="/" id="sim-link">← Mô phỏng lái</a></div>
-    <div class="tabs"><button data-tab="view" class="on">Hiển thị</button><button data-tab="parts">Chi tiết</button><button data-tab="draw">Bản vẽ</button><button data-tab="bom">Vật tư</button></div>
+    <div class="tabs"><button data-tab="view" class="on">Hiển thị</button><button data-tab="parts">Chi tiết</button><button data-tab="bom">Vật tư</button><button data-tab="cad">CAD</button><button data-tab="physics">Vật lý</button></div>
     <div id="info"></div>
     <div class="tab" id="tab-view">
       <div class="grp">Góc nhìn</div>
@@ -29,8 +29,36 @@
       <label class="tg"><input id="t-car" type="checkbox" /> Xe đẩy thật (kiểm tra lắp)</label>
     </div>
     <div class="tab" id="tab-parts" hidden></div>
-    <div class="tab" id="tab-draw" hidden></div>
     <div class="tab" id="tab-bom" hidden></div>
+    <div class="tab" id="tab-physics" hidden>
+      <p id="physics-status" role="status">Đang tải Rapier…</p>
+      <fieldset id="physics-actions" disabled>
+        <legend>Thử từng linh kiện</legend>
+        <label for="physics-part">Linh kiện</label>
+        <select id="physics-part"></select>
+        <label class="tg"><input id="physics-hold" type="checkbox" /> Giữ cố định linh kiện này</label>
+        <label class="tg"><input id="physics-remove" type="checkbox" /> Tháo linh kiện này khỏi cụm</label>
+        <p id="physics-connections" class="muted"></p>
+        <output id="physics-motion" for="physics-part"></output>
+        <div class="physics-buttons">
+          <button id="physics-run" type="button">Thả dưới trọng lực</button>
+          <button id="physics-reset" type="button">Đặt lại</button>
+        </div>
+      </fieldset>
+      <p class="muted">Tháo vít hoặc đai ốc để ngắt mối lắp tương ứng. Gắn lại sẽ đưa cụm về vị trí ban đầu. Collider dùng hình bao xấp xỉ. Mô phỏng dùng khớp cơ khí, chưa tính lực siết hay tải phá hỏng.</p>
+    </div>
+    <div class="tab" id="tab-cad" hidden>
+      <label for="cad-part">Chi tiết Forma</label>
+      <select id="cad-part"></select>
+      <p id="cad-size"></p>
+      <p id="cad-status" role="status"></p>
+      <div class="cad-actions">
+        <a id="cad-step" download>Tải STEP</a>
+        <button id="cad-dxf" type="button">Tải DXF</button>
+      </div>
+      <p id="cad-note" class="muted"></p>
+      <p class="muted">Kéo để xoay, cuộn để thu phóng. Dùng DXF để đặt cắt laser.</p>
+    </div>
   </div>
   <script type="module" src="/src/detail.js"></script>
 </body>
