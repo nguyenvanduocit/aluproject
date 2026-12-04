@@ -3,6 +3,9 @@
 
     python3 cad/solidcraft/build.py            # dựng + va chạm + xuất STEP/GLB/DXF + so DXF cũ
     python3 cad/solidcraft/build.py --sweep    # thêm quét va chạm cả hành trình lái (chậm, ~8 phút)
+    python3 cad/solidcraft/build.py --update-drawings   # ghi DXF mới vào drawings/ (bản phát hành cho tiệm cắt laser)
+
+Xem mô hình: cd cad/solidcraft/preview && python3 -m http.server 8765   (mở http://localhost:8765)
 
 Đầu ra trong cad/solidcraft/out/. Thoát mã 1 nếu có va chạm ngoài danh sách đã biết."""
 import json, os, subprocess, sys, shutil, platform, urllib.request
@@ -58,6 +61,7 @@ def main():
     json.dump(chk, open(os.path.join(OUT, "module_check.json"), "w"))
     print("Dựng module + STEP + GLB…")
     run(script, "--out", os.path.join(OUT, "module.step"), "--out", os.path.join(OUT, "module.glb"), "--quiet")
+    shutil.copy(os.path.join(OUT, "module.glb"), os.path.join(HERE, "preview", "assembly.glb"))
     print("Kiểm tra va chạm…")
     res = run(os.path.join(OUT, "module_check.json"))[-1]
     bad, ok = [], []
@@ -73,7 +77,9 @@ def main():
     drawings = os.path.abspath(os.path.join(HERE, "..", "..", "drawings"))
     for new, old in (("khay", "tray"), ("tai_batU", "u-ear"), ("lung_batU", "u-back")):
         op = os.path.join(drawings, old + ".dxf")
-        if not os.path.exists(op): print(f"  DXF {new}: không có bản cũ để so"); continue
+        if "--update-drawings" in sys.argv:
+            shutil.copy(os.path.join(plates.OUT, new + ".dxf"), op); print(f"  đã ghi {op}"); continue
+        if not os.path.exists(op): print(f"  DXF {new}: không có bản phát hành để so"); continue
         c = cmp_dxf.compare(op, os.path.join(plates.OUT, new + ".dxf"))
         print(f"  DXF {new}: lỗ {c['holes_new']}/{c['holes_old']} giống hệt={c['holes_identical']}, diện tích viền {c['area_old']} -> {c['area_new']}")
         if not c["holes_identical"]: bad.append((new, old, 0, "lỗ DXF khác bản cũ"))

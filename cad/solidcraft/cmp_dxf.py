@@ -55,8 +55,12 @@ def holes_from_new(loops):
     return sorted(out), outer
 
 def compare(old, new):
-    """So DXF cũ (POLYLINE+CIRCLE) với DXF mới (LWPOLYLINE, lỗ = 2 nửa cung). Trả về dict."""
+    """So DXF phát hành (old) với DXF vừa dựng (new). Trả về dict.
+    old có thể là định dạng three.js cũ (POLYLINE + CIRCLE) hoặc định dạng SolidCraft
+    (LWPOLYLINE, lỗ = 2 nửa cung); tự nhận dạng theo việc có CIRCLE hay không."""
     lo,co=loops_and_circles(old); ln,_=loops_and_circles(new)
     hn,outer=holes_from_new(ln)
-    return {"holes_old":len(co),"holes_new":len(hn),"holes_identical":co==hn,
-            "area_old":round(area(lo[0]),1),"area_new":round(area(outer[0]),1)}
+    if co: ho, outer_old = co, lo
+    else:  ho, outer_old = holes_from_new(lo)
+    return {"holes_old":len(ho),"holes_new":len(hn),"holes_identical":ho==hn,
+            "area_old":round(area(outer_old[0]),1),"area_new":round(area(outer[0]),1)}

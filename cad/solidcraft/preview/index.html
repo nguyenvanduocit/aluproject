@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Module dẫn động 2 bánh — dựng trong SolidCraft</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0f1318; --panel:#161b22; --line:#262d36; --text:#d7dde5; --dim:#8693a3; --acc:#4da3ff; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text); font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+  #app { display:grid; grid-template-columns:340px 1fr; height:100%; }
+  aside { background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+  header { padding:14px 14px 10px; border-bottom:1px solid var(--line); }
+  header h1 { margin:0 0 2px; font-size:15px; }
+  header p { margin:0; color:var(--dim); font-size:12px; }
+  .tools { padding:10px 14px; display:flex; flex-wrap:wrap; gap:6px; border-bottom:1px solid var(--line); }
+  button { font:inherit; color:var(--text); background:#1f2630; border:1px solid var(--line); border-radius:6px; padding:5px 9px; cursor:pointer; }
+  button:hover { border-color:var(--acc); }
+  button.on { background:#16314f; border-color:var(--acc); color:#fff; }
+  input[type=search] { width:100%; margin:10px 14px 0; width:calc(100% - 28px); background:#0f1318; border:1px solid var(--line); border-radius:6px; color:var(--text); padding:6px 9px; font:inherit; }
+  .row { display:flex; align-items:center; gap:8px; padding:6px 14px; color:var(--dim); font-size:12px; }
+  .row input[type=range] { flex:1; accent-color:var(--acc); }
+  #list { overflow:auto; flex:1; padding:6px 0 20px; }
+  .grp { border-bottom:1px solid var(--line); }
+  .grp > .gh { display:flex; align-items:center; gap:8px; padding:7px 14px; cursor:pointer; }
+  .grp > .gh:hover { background:#1b222b; }
+  .grp.on > .gh { background:#16314f; }
+  .sw { width:11px; height:11px; border-radius:3px; flex:none; }
+  .gh .n { flex:1; font-weight:600; }
+  .gh .c { color:var(--dim); font-size:11px; }
+  .gh .tw { color:var(--dim); width:14px; text-align:center; }
+  .parts { display:none; padding:2px 0 6px; }
+  .grp.open .parts { display:block; }
+  .p { padding:3px 14px 3px 38px; cursor:pointer; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .p:hover { background:#1b222b; color:var(--text); }
+  .p.on { background:#16314f; color:#fff; }
+  main { position:relative; min-width:0; }
+  #c { width:100%; height:100%; display:block; }
+  #info { position:absolute; left:14px; bottom:14px; max-width:420px; background:rgba(22,27,34,.92); border:1px solid var(--line); border-radius:8px; padding:10px 12px; pointer-events:none; }
+  #info b { display:block; font-size:14px; margin-bottom:2px; }
+  #info span { color:var(--dim); }
+  #hint { position:absolute; right:14px; top:12px; color:var(--dim); font-size:12px; pointer-events:none; }
+  #load { position:absolute; inset:0; display:flex; flex-direction:column; gap:10px; align-items:center; justify-content:center; background:var(--bg); color:var(--dim); font-size:14px; z-index:30; }
+  #bar { width:min(260px,60vw); height:4px; background:#222a34; border-radius:2px; overflow:hidden; }
+  #bar i { display:block; height:100%; width:0; background:var(--acc); transition:width .15s; }
+  #canvasWrap { position:absolute; inset:0; }
+  canvas { touch-action:none; }
+  /* thanh nút nhanh + nút mở danh sách: chỉ hiện trên điện thoại */
+  #mbar, #sheetBtn, #sheetClose { display:none; }
+
+  @media (max-width: 760px), (pointer: coarse) and (max-width: 1000px) {
+    html, body { overflow:hidden; overscroll-behavior:none; }
+    #app { display:block; height:100dvh; }
+    main { position:fixed; inset:0; }
+    #hint { display:none; }
+    button { min-height:42px; padding:8px 14px; font-size:14px; border-radius:10px; }
+    input[type=search] { font-size:16px; padding:10px 12px; }     /* >=16px: iOS không tự phóng to */
+    /* danh sách = ngăn kéo từ đáy */
+    aside { position:fixed; left:0; right:0; bottom:0; z-index:20; height:68dvh; max-height:calc(100dvh - 70px);
+            border-right:0; border-top:1px solid var(--line); border-radius:16px 16px 0 0;
+            transform:translateY(105%); transition:transform .25s ease; box-shadow:0 -10px 30px rgba(0,0,0,.45);
+            padding-bottom:env(safe-area-inset-bottom); }
+    body.sheet-open aside { transform:none; }
+    header { padding:14px 16px 8px; display:flex; align-items:flex-start; gap:10px; }
+    header > div { flex:1; min-width:0; }
+    header h1 { font-size:15px; } header p { display:none; }
+    #sheetClose { display:block; min-height:36px; padding:4px 12px; }
+    .tools { display:none; }
+    .row { padding:8px 16px; font-size:13px; } .row input[type=range] { height:28px; }
+    input[type=search] { margin:8px 16px 0; width:calc(100% - 32px); }
+    .grp > .gh { padding:12px 16px; }
+    .gh .tw { width:24px; font-size:16px; }
+    .p { padding:11px 16px 11px 46px; font-size:14px; }
+    /* thanh nút nhanh trên đầu màn hình */
+    #mbar { display:flex; gap:8px; position:absolute; left:10px; right:10px; top:calc(10px + env(safe-area-inset-top)); z-index:10; overflow-x:auto; scrollbar-width:none; }
+    #mbar::-webkit-scrollbar { display:none; }
+    #mbar button { flex:none; background:rgba(22,27,34,.92); backdrop-filter:blur(6px); }
+    #sheetBtn { display:flex; position:absolute; left:50%; transform:translateX(-50%); bottom:calc(14px + env(safe-area-inset-bottom)); z-index:10;
+                background:var(--acc); color:#06121f; border-color:var(--acc); font-weight:700; padding:10px 22px; box-shadow:0 6px 20px rgba(0,0,0,.5); }
+    body.sheet-open #sheetBtn { display:none; }
+    #info { left:10px; right:10px; max-width:none; top:calc(62px + env(safe-area-inset-top)); bottom:auto; padding:8px 12px; font-size:13px; }
+    #info b { font-size:14px; }
+  }
+  @media (max-width: 380px) { #mbar button { padding:8px 11px; font-size:13px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <header>
+      <div>
+        <h1>Module dẫn động 2 bánh · SolidCraft</h1>
+        <p>Dựng lại từ <code>rc-tow-robot</code> · khung nhôm 2020, cam lái kart, servo, bánh hub Ø160</p>
+      </div>
+      <button id="sheetClose" aria-label="Đóng danh sách">Xong ✕</button>
+    </header>
+    <div class="tools">
+      <button id="bAll">Hiện tất cả</button>
+      <button id="bMode" title="Chọn xong thì ẩn phần còn lại hay chỉ làm mờ">Phần còn lại: làm mờ</button>
+      <button id="bView">Đổi góc nhìn</button>
+    </div>
+    <div class="row"><span>Tách rời</span><input id="explode" type="range" min="0" max="100" value="0"><span id="exv">0%</span></div>
+    <input id="q" type="search" placeholder="Tìm chi tiết… (vd: ke góc, M8, thanggiang)">
+    <div id="list"></div>
+  </aside>
+  <main>
+    <canvas id="c"></canvas>
+    <div id="mbar">
+      <button id="mAll">Tất cả</button>
+      <button id="mMode">Mờ</button>
+      <button id="mView">Góc nhìn</button>
+      <button id="mExp">Tách rời</button>
+    </div>
+    <button id="sheetBtn">☰ Chi tiết</button>
+    <div id="hint">Kéo: xoay · Cuộn: zoom · Chuột phải: dịch · Bấm vào mô hình để chọn</div>
+    <div id="info"><b>Chưa chọn</b><span>Bấm một nhóm hoặc một chi tiết ở danh sách.</span></div>
+    <div id="load"><span id="loadTxt">Đang tải mô hình…</span><div id="bar"><i></i></div></div>
+  </main>
+</div>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from './vendor/examples/jsm/controls/OrbitControls.js';
+
+// ---- nhóm (theo tên chi tiết) ----
+const GROUPS = [
+  { id:'khung',  name:'Khung nhôm 2020',            color:0xb9c2cc, test:n=>/^(bar|cross_|side_|post_)/.test(n) },
+  { id:'ke',     name:'Ke góc 2020',                color:0x8fa3b8, test:n=>/^keGoc_[^_]+_[^_]+$/.test(n) },
+  { id:'khay',   name:'Khay nhôm, pin, mạch',       color:0xd9a441, test:n=>/^(tray|pin_36V|mach_dk)$/.test(n) },
+  { id:'xe',     name:'Phía xe đẩy (chân, ke L, cùm)', color:0x7fb069, test:n=>/^(chan_|keL_[LR]$|cum_)/.test(n) },
+  { id:'batu',   name:'Bát chữ U trụ lái',          color:0xe07a5f, test:n=>/^(batU_[LR]$|chotlai_)/.test(n) },
+  { id:'cam',    name:'Cam lái kart + trục motor',  color:0xc77dff, test:n=>/^(camlai_|trucmotor_)/.test(n) },
+  { id:'ubolt',  name:'Bulong chữ U M6 + bản mã',   color:0x2ec4b6, test:n=>/^ubolt_/.test(n) },
+  { id:'banh',   name:'Bánh hub Ø160',              color:0x3a3f47, test:n=>/^banh_/.test(n) },
+  { id:'servo',  name:'Servo DS5160 + tay servo',   color:0xff6b9d, test:n=>/^(SG-|ZK-|DG-|GE$|tayservo|servo_)/.test(n) },
+  { id:'giang',  name:'Thanh giằng lái',            color:0xffd166, test:n=>/^thanggiang_/.test(n) },
+  { id:'oc',     name:'Ốc vít, long đen, T-nut',    color:0x5c6672, test:()=>true },
+];
+const groupOf = n => GROUPS.find(g => g.test(n));
+const pretty = n => n.replace(/_/g,' ');
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
+const MOBILE = matchMedia('(max-width: 760px), (pointer: coarse) and (max-width: 1000px)');
+renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE.matches ? 1.5 : 2));
+renderer.setClearColor(0x0f1318);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 50);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(1.5, 2.5, 1.2); scene.add(sun);
+const fill = new THREE.DirectionalLight(0x99aaff, 0.8); fill.position.set(-2, 1, -1.5); scene.add(fill);
+const grid = new THREE.GridHelper(2, 40, 0x2a3340, 0x1c232c); scene.add(grid);
+
+function resize() {
+  const m = canvas.parentElement; const w = m.clientWidth, h = m.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (window.__refit) window.__refit();
+}
+addEventListener('resize', resize);
+new ResizeObserver(resize).observe(canvas.parentElement);
+
+const parts = [];          // { name, group, node, meshes, base:Vector3(centre), center, size }
+const matCache = new Map();
+const matFor = (g, ghost) => {
+  const k = g.id + (ghost ? 'g' : '');
+  if (!matCache.has(k)) matCache.set(k, new THREE.MeshStandardMaterial({
+    color:g.color, metalness:g.id==='banh'?0.1:0.55, roughness:0.45,
+    transparent:ghost, opacity:ghost?0.07:1, depthWrite:!ghost }));
+  return matCache.get(k);
+};
+const hiMat = new THREE.MeshStandardMaterial({ color:0xffffff, emissive:0x4da3ff, emissiveIntensity:0.55, metalness:0.2, roughness:0.4 });
+
+const loadTxt = document.getElementById('loadTxt'), loadBar = document.querySelector('#bar i');
+const gltf = await new GLTFLoader().loadAsync('./assembly.glb', (e) => {
+  const tot = e.total || 15221012, pct = Math.min(100, Math.round(e.loaded / tot * 100));
+  loadTxt.textContent = 'Đang tải mô hình… ' + pct + '% (' + (e.loaded/1048576).toFixed(1) + ' MB)'; loadBar.style.width = pct + '%';
+});
+loadTxt.textContent = 'Đang dựng…';
+const root = gltf.scene;
+scene.add(root);
+root.updateMatrixWorld(true);
+
+// mỗi mesh lá -> một chi tiết (tên = tên body, bỏ hậu tố :1)
+root.traverse(o => {
+  if (!o.isMesh) return;
+  let n = o.name || o.parent.name;
+  // tên chi tiết: ưu tiên tên node cha nếu mesh vô danh
+  let owner = o; while (owner && (!owner.name || /^Body\d+$/.test(owner.name))) owner = owner.parent;
+  const name = (owner ? owner.name : n).replace(/:\d+$/, '');
+  let part = parts.find(p => p.name === name && p.node === owner);
+  if (!part) { part = { name, group:groupOf(name), node:owner, meshes:[] }; parts.push(part); }
+  part.meshes.push(o);
+});
+// chi tiết mang tên container (vd. keGoc_..._vit:1 chứa mesh con): đã gộp theo owner
+for (const p of parts) {
+  const box = new THREE.Box3();
+  for (const m of p.meshes) box.expandByObject(m);
+  p.box = box; p.center = box.getCenter(new THREE.Vector3()); p.size = box.getSize(new THREE.Vector3());
+  p.volume = 0;
+  for (const m of p.meshes) { m.material = matFor(p.group, false); m.userData.part = p; }
+}
+// gom lại những chi tiết có tên rỗng/trùng vì parts.insert đặt tên container
+const bounds = new THREE.Box3(); parts.forEach(p => bounds.union(p.box));
+const centre = bounds.getCenter(new THREE.Vector3()); const diag = bounds.getSize(new THREE.Vector3()).length();
+grid.position.y = bounds.min.y - 0.0005;
+const fitDist = (halfW, min) => {
+  const asp = camera.aspect || 1, vf = THREE.MathUtils.degToRad(camera.fov);
+  const hf = 2 * Math.atan(Math.tan(vf / 2) * asp);
+  return Math.max(min, halfW * 1.1 / Math.tan(hf / 2));
+};
+const homes = { iso:null, front:null, top:null, side:null };
+const setView = (v) => {
+  const d = fitDist(diag * 0.44, diag * 1.1);
+  const dirs = { iso:[0.9,0.7,1.1], front:[0,0.02,1], top:[0,1,0.001], side:[1,0.02,0] };
+  const dir = new THREE.Vector3(...dirs[v]).normalize();
+  camera.position.copy(centre).addScaledVector(dir, d); controls.target.copy(centre); camera.near = d/200; camera.far = d*20; camera.updateProjectionMatrix();
+};
+const views = ['iso','front','top','side']; let vi = 0;
+document.getElementById('bView').onclick = () => { vi = (vi+1) % views.length; setView(views[vi]); };
+
+// ---- danh sách ----
+const listEl = document.getElementById('list');
+const byGroup = new Map(GROUPS.map(g => [g.id, []]));
+parts.forEach(p => byGroup.get(p.group.id).push(p));
+const gEls = new Map(), pEls = new Map();
+for (const g of GROUPS) {
+  const ps = byGroup.get(g.id); if (!ps.length) continue;
+  ps.sort((a,b) => a.name.localeCompare(b.name, 'en', {numeric:true}));
+  const el = document.createElement('div'); el.className = 'grp';
+  el.innerHTML = `<div class="gh"><span class="tw">▸</span><span class="sw" style="background:#${g.color.toString(16).padStart(6,'0')}"></span><span class="n">${g.name}</span><span class="c">${ps.length}</span></div><div class="parts"></div>`;
+  const pw = el.querySelector('.parts');
+  for (const p of ps) {
+    const pe = document.createElement('div'); pe.className = 'p'; pe.textContent = pretty(p.name); pe.title = p.name;
+    pe.onclick = (e) => { e.stopPropagation(); selectPart(p); };
+    pw.appendChild(pe); pEls.set(p, pe);
+  }
+  el.querySelector('.gh').onclick = (e) => {
+    if (e.target.classList.contains('tw')) { el.classList.toggle('open'); el.querySelector('.tw').textContent = el.classList.contains('open') ? '▾' : '▸'; return; }
+    selectGroup(g);
+  };
+  listEl.appendChild(el); gEls.set(g, el);
+}
+
+// ---- chọn / hiển thị ----
+let hideRest = false, sel = null;   // sel: {type:'group',g} | {type:'part',p} | null
+const info = document.getElementById('info');
+const mm = v => (v*1000).toFixed(1).replace(/\.0$/, '');
+function apply() {
+  const inSel = p => !sel ? true : sel.type==='group' ? p.group===sel.g : p===sel.p;
+  for (const p of parts) {
+    const on = inSel(p);
+    for (const m of p.meshes) {
+      m.visible = on || !hideRest;
+      if (!sel) m.material = matFor(p.group, false);
+      else if (on) m.material = (sel.type==='part') ? hiMat : matFor(p.group, false);
+      else m.material = matFor(p.group, true);
+    }
+  }
+  gEls.forEach((el, g) => el.classList.toggle('on', !!sel && sel.type==='group' && sel.g===g));
+  pEls.forEach((el, p) => el.classList.toggle('on', !!sel && sel.type==='part' && sel.p===p));
+  if (!sel) info.innerHTML = '<b>Toàn bộ cụm</b><span>' + parts.length + ' chi tiết · bấm một nhóm hoặc một chi tiết để xem riêng.</span>';
+  else if (sel.type==='group') { const n = parts.filter(inSel).length; info.innerHTML = `<b>${sel.g.name}</b><span>${n} chi tiết</span>`; }
+  else { const p = sel.p; info.innerHTML = `<b>${pretty(p.name)}</b><span>${p.group.name}<br>Kích thước hộp bao: ${mm(p.size.x)} × ${mm(p.size.y)} × ${mm(p.size.z)} mm</span>`; }
+}
+function focus(list) {
+  const b = new THREE.Box3(); list.forEach(p => b.union(p.box));
+  const c = b.getCenter(new THREE.Vector3()), sz = Math.max(b.getSize(new THREE.Vector3()).length(), 0.03), d = fitDist(sz * 0.45, sz * 1.6);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  controls.target.copy(c); camera.position.copy(c).addScaledVector(dir, d);
+}
+function selectGroup(g) { sel = {type:'group', g}; closeSheet(); apply(); focus(byGroup.get(g.id)); gEls.get(g).classList.add('open'); gEls.get(g).querySelector('.tw').textContent='▾'; }
+function selectPart(p) { sel = {type:'part', p}; closeSheet(); apply(); focus([p]); const ge = gEls.get(p.group); ge.classList.add('open'); ge.querySelector('.tw').textContent='▾'; pEls.get(p).scrollIntoView({block:'nearest'}); }
+document.getElementById('bAll').onclick = () => { sel = null; apply(); setView(views[vi]); };
+const bMode = document.getElementById('bMode');
+bMode.onclick = () => { hideRest = !hideRest; bMode.textContent = 'Phần còn lại: ' + (hideRest ? 'ẩn' : 'làm mờ'); bMode.classList.toggle('on', hideRest); apply(); };
+
+// bấm vào mô hình để chọn
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
+canvas.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+canvas.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > (e.pointerType === 'touch' ? 12 : 4)) return;
+  const r = canvas.getBoundingClientRect();
+  ptr.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(parts.flatMap(p => p.meshes.filter(m => m.visible)), false)[0];
+  if (hit) { const p = hit.object.userData.part; selectPart(p); }
+});
+// tìm kiếm
+document.getElementById('q').oninput = e => {
+  const q = e.target.value.trim().toLowerCase();
+  gEls.forEach((el, g) => {
+    let any = false;
+    byGroup.get(g.id).forEach(p => { const m = !q || p.name.toLowerCase().includes(q) || pretty(p.name).toLowerCase().includes(q) || g.name.toLowerCase().includes(q); pEls.get(p).style.display = m ? '' : 'none'; any ||= m; });
+    el.style.display = any ? '' : 'none';
+    if (q && any) { el.classList.add('open'); el.querySelector('.tw').textContent='▾'; }
+  });
+};
+// tách rời: đẩy mỗi chi tiết ra xa tâm theo hướng từ tâm cụm
+const ex = document.getElementById('explode'), exv = document.getElementById('exv');
+for (const p of parts) p.base = p.meshes.map(m => m.position.clone());
+ex.oninput = () => {
+  const k = ex.value / 100; exv.textContent = ex.value + '%';
+  for (const p of parts) {
+    const dir = p.center.clone().sub(centre); const off = dir.multiplyScalar(k * 1.2);
+    p.meshes.forEach((m, i) => {
+      const parentInv = new THREE.Matrix4().copy(m.parent.matrixWorld).invert();
+      const w = new THREE.Vector3().copy(off).applyMatrix4(parentInv).sub(new THREE.Vector3().setFromMatrixPosition(parentInv));
+      m.position.copy(p.base[i]).add(w);
+    });
+  }
+};
+
+// ---- điện thoại: ngăn kéo + nút nhanh ----
+function closeSheet() { document.body.classList.remove('sheet-open'); }
+document.getElementById('sheetBtn').onclick = () => document.body.classList.add('sheet-open');
+document.getElementById('sheetClose').onclick = closeSheet;
+const mMode = document.getElementById('mMode'), mExp = document.getElementById('mExp');
+document.getElementById('mAll').onclick = () => { document.getElementById('bAll').click(); setExplode(0); };
+document.getElementById('mView').onclick = () => document.getElementById('bView').click();
+mMode.onclick = () => { bMode.click(); mMode.textContent = hideRest ? 'Ẩn' : 'Mờ'; mMode.classList.toggle('on', hideRest); };
+function setExplode(v) { ex.value = v; ex.dispatchEvent(new Event('input')); mExp.classList.toggle('on', v > 0); }
+mExp.onclick = () => setExplode(+ex.value > 0 ? 0 : 60);
+ex.addEventListener('input', () => mExp.classList.toggle('on', +ex.value > 0));
+// chạm nền (ngoài mô hình) khi ngăn kéo mở thì đóng
+canvas.addEventListener('pointerdown', () => { if (document.body.classList.contains('sheet-open')) closeSheet(); });
+
+resize(); setView('iso'); apply();
+let lastAsp = camera.aspect;
+window.__refit = () => { if (!sel && Math.abs(camera.aspect - lastAsp) > 0.15) { lastAsp = camera.aspect; setView(views[vi]); } };
+document.getElementById('load').remove();
+(function loop(){ controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+window.__ready = { parts: parts.length };
+// gỡ lỗi: dựng một khung rồi thống kê pixel (dùng cho kiểm tra tự động)
+window.__probe = () => {
+  renderer.render(scene, camera);
+  const w = canvas.width, h = canvas.height, c2 = document.createElement('canvas'); c2.width = w; c2.height = h;
+  const g = c2.getContext('2d'); g.drawImage(canvas, 0, 0);
+  const d = g.getImageData(0, 0, w, h).data; let n = 0, x0 = w, x1 = 0, y0 = h, y1 = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    if (Math.abs(d[i]-15) + Math.abs(d[i+1]-19) + Math.abs(d[i+2]-24) > 40) {
+      n++; const p = i/4, x = p % w, y = (p / w) | 0; if (x<x0) x0=x; if (x>x1) x1=x; if (y<y0) y0=y; if (y>y1) y1=y;
+    }
+  }
+  return { w, h, lit: n, frac: +(n/(w*h)).toFixed(3), bbox: [x0, y0, x1, y1], visible: parts.filter(p => p.meshes[0].visible).length,
+           hi: parts.filter(p => p.meshes[0].material === hiMat).length, ghost: parts.filter(p => p.meshes[0].material.transparent).length };
+};
+</script>
+</body>
+</html>
