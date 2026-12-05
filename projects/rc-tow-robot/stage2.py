@@ -169,8 +169,9 @@ def servo_linkage():
             cut_cyl([en], 8, 12.5, addv(C, mul(u, sg*(36-12))), mul(u, sg))
         rs = addv(A, mul(u, 24)); rl = L - 48
         cyl(f"{t}_tyren", 8, rl, rs, u)
-        for nm, off in (("1", 36+2.5), ("2", L-36-2.5)):
-            pass
+        # rotin a + ty ren + rotin b ăn khớp ren thành một khối (đai ốc hãm vẫn là món rời)
+        add("solid.combine", operation="join", target=f"{t}_a", tools=[f"{t}_tyren", f"{t}_b"], touching="one_body")
+        add("body.rename", body=f"{t}_a", name=t)
         for nm, st in (("1", addv(A, mul(u, 36))), ("2", addv(B, mul(u, -41)))):
             cyl(f"{t}_daioc{nm}", 14.8, 5, st, u)
             cut_cyl([f"{t}_daioc{nm}"], 8, 7, addv(st, mul(u, -1)), u)

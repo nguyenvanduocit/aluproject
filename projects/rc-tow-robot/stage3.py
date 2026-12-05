@@ -29,6 +29,10 @@ def build():
     root_bodies |= {c["params"]["body_name"] for c in lib.cmds if c["command"]=="solid.move" and c["params"].get("copy") and c["params"].get("body_name")}
     root_bodies -= {"P600","P410","P220","P081"}
     root_bodies = {b for b in root_bodies if not b.endswith("_cut")}
+    for c in lib.cmds:                      # body gộp vào body khác (join) thì không còn; body.rename đổi tên
+        q = c["params"]
+        if c["command"] == "solid.combine" and q.get("operation") == "join": root_bodies -= set(q["tools"])
+        elif c["command"] == "body.rename" and q["body"] in root_bodies: root_bodies.remove(q["body"]); root_bodies.add(q["name"])
     # --- nhóm chuyển động
     moving = {}
     for sx in (1, -1):
@@ -36,7 +40,7 @@ def build():
         moving[f"cam_{s}"] = [f"camlai_{s}", f"camlai_{s}_dem_tren", f"camlai_{s}_dem_duoi", f"trucmotor_{s}",
                               f"ubolt_{s}1", f"ubolt_{s}1_banma", f"ubolt_{s}2", f"ubolt_{s}2_banma"]
         moving[f"banhxe_{s}"] = [f"banh_{s}"]
-        moving[f"giang_{s}"] = [f"thanggiang_{s}_{k}" for k in ("a","b","tyren","daioc1","daioc2")]
+        moving[f"giang_{s}"] = [f"thanggiang_{s}", f"thanggiang_{s}_daioc1", f"thanggiang_{s}_daioc2"]
     moving["tayservo_g"] = ["tayservo"]
     mv_all = {b for v in moving.values() for b in v}
     static = sorted(root_bodies - mv_all)
