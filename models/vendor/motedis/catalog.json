@@ -1,0 +1,68 @@
+{
+  "source": "Motedis",
+  "source_url": "https://www.motedis.com/en/cad-database",
+  "items": {
+    "motedis-profile-20x20-b-type-slot-6": {
+      "title": "Thanh nhôm 20×20 loại B, rãnh 6",
+      "code": "P20_N6_B",
+      "kind": "profile",
+      "note": "Dài 1000 mm. Dùng để thay số đo rãnh ước lượng trong models/profile2020.py."
+    },
+    "Motedis_S6BHASNM4": {
+      "title": "T-nut loại B, rãnh 6, ren M4",
+      "code": "S6BHASNM4",
+      "kind": "tnut"
+    },
+    "Motedis_S6BHASNM5": {
+      "title": "T-nut loại B, rãnh 6, ren M5",
+      "code": "S6BHASNM5",
+      "kind": "tnut"
+    },
+    "Motedis_S6BHESNM4": {
+      "title": "Heavy slot nut, rãnh 6, ren M4",
+      "code": "S6BHESNM4",
+      "kind": "tnut",
+      "warn": "Tên suy từ dòng rãnh 10 trên trang Motedis; dòng rãnh 6 chưa có mô tả riêng."
+    },
+    "Motedis_S6BHESNM5": {
+      "title": "Heavy slot nut, rãnh 6, ren M5",
+      "code": "S6BHESNM5",
+      "kind": "tnut",
+      "warn": "Tên suy từ dòng rãnh 10 trên trang Motedis; dòng rãnh 6 chưa có mô tả riêng."
+    },
+    "Motedis_S6BBR20_2": {
+      "title": "Ke 20×20 loại B, rãnh 6",
+      "code": "S6BBR20",
+      "kind": "bracket"
+    },
+    "Motedis_ALUBR20": {
+      "title": "Ke nhôm anodize 20×20",
+      "code": "ALUBR20",
+      "kind": "bracket",
+      "drawing": "Motedis_ALUBR20-Drawing/drawing.pdf"
+    },
+    "Motedis_CC3D20x20M4x5": {
+      "title": "Ke góc 3D 20×20, rãnh 6, kèm vít M4×5",
+      "code": "CC3D20x20M4x5",
+      "kind": "bracket"
+    },
+    "Motedis_PTS6B20x20": {
+      "title": "Nắp che đầu thanh 20, loại B rãnh 6",
+      "code": "PTS6B20x20",
+      "kind": "cap",
+      "drawing": "Motedis_PTS6B20x20-Drawing/drawing.pdf"
+    },
+    "Motedis_FNM8": {
+      "title": "Đai ốc mặt bích M8",
+      "code": "FNM8",
+      "kind": "nut",
+      "warn": "Chưa đối chiếu với DIN 6923: hộp bao 21 mm có vẻ lớn so với M8."
+    },
+    "Motedis_Flange_M8": {
+      "title": "Đai ốc mặt bích (trang ghi M6 DIN 6923)",
+      "code": "DIN6923-vz-M6",
+      "kind": "nut",
+      "warn": "Tên file là Flange_M8 nhưng hộp bao y hệt FNM8; nhiều khả năng trùng, chưa xác nhận."
+    }
+  }
+}
