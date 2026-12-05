@@ -13,6 +13,7 @@ import importlib, json, os, platform, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TOOLS = os.path.join(HERE, ".tools")
+GLB_CHORD = "0.02"                                 # mm, xem chỗ xuất GLB
 VERSION = "0.54.1"                                  # ghim bản: SolidCraft ra bản mới gần như mỗi ngày
 CLI_DIR = os.path.join(TOOLS, f"solidcraft-cli-{VERSION}-macos-universal")
 CLI = os.environ.get("SOLIDCRAFT_CLI") or os.path.join(CLI_DIR, "solidcraft-cli")
@@ -56,7 +57,9 @@ def main():
     chk = json.load(open(script)); chk["commands"].append({"command": "inspect.interference", "params": {"budget_s": 500}})
     json.dump(chk, open(os.path.join(OUT, "assembly_check.json"), "w"))
     print("Dựng cụm lắp + STEP + GLB…")
-    run(script, "--out", os.path.join(OUT, "assembly.step"), "--out", os.path.join(OUT, "assembly.glb"), "--quiet")
+    # GLB: sai số dây cung cố định 0.02 mm, mịn hơn mức mặc định (2e-4 kích thước mỗi body) trên mặt cong lớn
+    # mà nhẹ hơn (~10 MB thay vì ~16 MB) vì vít, đai ốc nhỏ không bị chia lưới quá dày
+    run(script, "--out", os.path.join(OUT, "assembly.step"), "--out", os.path.join(OUT, "assembly.glb"), "--quiet", "--chord", GLB_CHORD)
     print("Kiểm tra va chạm…")
     res = run(os.path.join(OUT, "assembly_check.json"))[-1]
     bad, ok = [], []

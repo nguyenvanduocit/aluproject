@@ -39,7 +39,7 @@ def build():
         s = sfx(sx)
         moving[f"cam_{s}"] = [f"camlai_{s}", f"camlai_{s}_dem_tren", f"camlai_{s}_dem_duoi", f"trucmotor_{s}",
                               f"ubolt_{s}1", f"ubolt_{s}1_banma", f"ubolt_{s}2", f"ubolt_{s}2_banma"]
-        moving[f"banhxe_{s}"] = [f"banh_{s}"]
+        moving[f"banhxe_{s}"] = [f"banh_{s}", f"banh_{s}_lop"]
         moving[f"giang_{s}"] = [f"thanggiang_{s}", f"thanggiang_{s}_daioc1", f"thanggiang_{s}_daioc2"]
     moving["tayservo_g"] = ["tayservo"]
     mv_all = {b for v in moving.values() for b in v}

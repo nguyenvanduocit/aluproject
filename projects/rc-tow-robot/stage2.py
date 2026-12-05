@@ -1,6 +1,7 @@
 import math, os
 from lib import *
 from hardware import *
+from hubmotor import hub_wheel
 import stage1
 
 PIN_Y = 96.5          # tâm chốt lái / trục cụt
@@ -99,10 +100,7 @@ def steering_and_wheels():
         # ---- trục motor Ø16 một bên + bánh hub Ø160 ----
         axle_in = HUB_X - 22
         cyl(f"trucmotor_{s}", 16, 50, [sx*(axle_in-50), AXLE_Y, 0], [sx,0,0])
-        w = f"banh_{s}"
-        cyl(w, 160, 54, [sx*(HUB_X-27), AXLE_Y, 0], [sx,0,0])
-        cut_cyl([w], 124, 56, [sx*(HUB_X-28), AXLE_Y, 0], [sx,0,0])
-        join_cyl(w, 124, 44, [sx*(HUB_X-22), AXLE_Y, 0], [sx,0,0])
+        hub_wheel(f"banh_{s}", [sx*HUB_X, AXLE_Y, 0], sx)
         # ---- 2 bulong chữ U M6 ôm trục motor + trục cụt ----
         clamp_cx = ((axle_in-50) + stub_end)/2
         ubR, ud = 13, 6

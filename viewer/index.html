@@ -138,7 +138,7 @@ const cfg = await cfgRes.json();
 document.title = cfg.title + ' · aluproject'; document.querySelector('h1').textContent = cfg.title;
 document.querySelector('header p').textContent = 'aluproject / ' + pid;
 const GROUPS = (cfg.groups?.length ? cfg.groups : [{ id:'all', name:'Tất cả', color:'#9aa5b1', re:'.*' }])
-  .map(g => ({ id:g.id, name:g.name, color:parseInt(g.color.replace('#',''), 16), test:(rx => n => rx.test(n))(new RegExp(g.re)) }));
+  .map(g => ({ id:g.id, name:g.name, color:parseInt(g.color.replace('#',''), 16), metal:g.metal ?? 0.55, rough:g.rough ?? 0.45, test:(rx => n => rx.test(n))(new RegExp(g.re)) }));
 const groupOf = n => GROUPS.find(g => g.test(n)) || GROUPS[GROUPS.length-1];
 const pretty = n => n.replace(/_/g,' ');
 const BLOCKS = (cfg.blocks || []).map(r => new RegExp(r));   // component nào coi là một khối: bấm vào chọn cả khối, 'Tách rời' đẩy cả khối đi cùng nhau
@@ -170,7 +170,7 @@ const matCache = new Map();
 const matFor = (g, ghost) => {
   const k = g.id + (ghost ? 'g' : '');
   if (!matCache.has(k)) matCache.set(k, new THREE.MeshStandardMaterial({
-    color:g.color, metalness:g.id==='banh'?0.1:0.55, roughness:0.45,
+    color:g.color, metalness:g.metal, roughness:g.rough,
     transparent:ghost, opacity:ghost?0.07:1, depthWrite:!ghost }));
   return matCache.get(k);
 };

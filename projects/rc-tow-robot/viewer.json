@@ -2,7 +2,9 @@
  "title": "Module dẫn động 2 bánh",
  "description": "Module 2 bánh hub kẹp vào xe đẩy em bé: khung nhôm 2020, cam lái kart, servo và thanh giằng lái.",
  "model": "out/assembly.glb",
- "blocks": ["^giang_"],
+ "blocks": [
+  "^giang_"
+ ],
  "groups": [
   {
    "id": "khung",
@@ -47,10 +49,20 @@
    "re": "^ubolt_"
   },
   {
+   "id": "lop",
+   "name": "Lốp cao su Ø160",
+   "color": "#1e2023",
+   "re": "^banh_[LR]_lop$",
+   "metal": 0,
+   "rough": 0.9
+  },
+  {
    "id": "banh",
-   "name": "Bánh hub Ø160",
-   "color": "#3a3f47",
-   "re": "^banh_"
+   "name": "Motor hub Ø160 (vỏ)",
+   "color": "#b8bec6",
+   "re": "^banh_[LR]$",
+   "metal": 0.75,
+   "rough": 0.35
   },
   {
    "id": "servo",
