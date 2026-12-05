@@ -23,8 +23,12 @@ aluproject/
 ```bash
 python3 tools/build.py rc-tow-robot            # dựng + kiểm va chạm + xuất vào projects/rc-tow-robot/out/
 python3 tools/build.py rc-tow-robot --sweep    # thêm: quét va chạm cả hành trình (chậm)
-python3 tools/serve.py                         # xem: http://localhost:8765/viewer/
+python3 tools/serve.py                         # xem: http://localhost:8765/  (trang chủ: tab Projects và tab Vật liệu)
 ```
+
+**Thư viện model tải về** (`models/vendor/<nguồn>/`): `python3 tools/gallery.py` đổi STEP sang GLB và đo hộp bao, rồi mở tab **Vật liệu** ở trang chủ (`http://localhost:8765/#vat-lieu`) — ảnh thu nhỏ, bấm vào để xoay 3D, tải STEP/PDF. Mô tả từng món ở `models/vendor/<nguồn>/catalog.json`; thêm model mới thì thêm một dòng vào đó rồi chạy lại. `gallery/` là đầu ra sinh ra, không commit.
+
+**Chat với Claude về chi tiết đang chọn:** viewer gửi lựa chọn (Shift/Ctrl+bấm hoặc nút "+ Chọn thêm" để chọn nhiều) tới `tools/serve.py`, server ghi `.selection.json`; hook `UserPromptSubmit` trong `.claude/settings.json` (`tools/selection_hook.py`) đưa nó vào ngữ cảnh mỗi lượt chat. Lựa chọn quá 1 giờ thì bị bỏ qua.
 
 `build.py` tự tải `solidcraft-cli` bản **0.54.1** (ghim) vào `tools/.tools/` bằng `gh` (macOS); đặt `SOLIDCRAFT_CLI` để dùng bản có sẵn.
 
@@ -34,8 +38,8 @@ python3 tools/serve.py                         # xem: http://localhost:8765/view
    - `assembly()` — thêm lệnh SolidCraft vào `lib.cmds` (dùng `lib`, `hardware`, `profile2020`);
    - `known(a, b)` — trả lý do nếu cặp va chạm đó là đã biết, nếu không trả `None`;
    - tuỳ chọn: `PLATES` + `plates(out_dir)` (tấm cắt laser xuất DXF), `SWEEP` (khớp cần quét).
-2. Tạo `projects/<tên>/viewer.json`: `title`, `model` (mặc định `out/assembly.glb`), `groups` (`id`, `name`, `color`, `re` = regex tên chi tiết). Không có `groups` thì viewer gom hết vào một nhóm.
-3. `python3 tools/build.py <tên>` rồi mở `http://localhost:8765/viewer/?p=<tên>`.
+2. Tạo `projects/<tên>/viewer.json`: `title`, `model` (mặc định `out/assembly.glb`), `groups` (`id`, `name`, `color`, `re` = regex tên chi tiết). Tuỳ chọn `blocks`: danh sách regex tên component (vd. `"^giang_"`) coi là một khối — bấm vào mô hình chọn cả khối (Alt+bấm: một chi tiết), "Tách rời" đẩy cả khối đi cùng nhau. Không có `groups` thì viewer gom hết vào một nhóm.
+3. `python3 tools/build.py <tên>` rồi mở trang chủ, tab **Projects**, bấm thẻ dự án (hoặc `http://localhost:8765/viewer/?p=<tên>`). Tuỳ chọn: `description` trong `viewer.json` hiện trên thẻ; `projects/<tên>/thumb.png` là ảnh bìa (chụp từ viewer).
 
 Chi tiết dùng lại ở nhiều dự án thì đưa vào `models/`, không để trong thư mục dự án. Khi `import`, thứ tự tìm là dự án → `models/` → `tools/`.
 

@@ -6,3 +6,6 @@ dist/
 
 out/
 __pycache__/
+.selection.json
+.selection.*.tmp
+gallery/

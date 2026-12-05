@@ -91,13 +91,15 @@
       <div>
         <h1>aluproject</h1>
         <p></p>
+        <a href="home.html" style="color:var(--acc);font-size:12px;text-decoration:none">← Trang chủ</a>
       </div>
       <button id="sheetClose" aria-label="Đóng danh sách">Xong ✕</button>
     </header>
     <div class="tools">
       <button id="bAll">Hiện tất cả</button>
-      <button id="bMode" title="Chọn xong thì ẩn phần còn lại hay chỉ làm mờ">Phần còn lại: làm mờ</button>
+      <button id="bMode" title="Phần không chọn: hiện nguyên (mặc định) → làm mờ → ẩn. Bấm để đổi">Phần còn lại: hiện</button>
       <button id="bView">Đổi góc nhìn</button>
+      <button id="bAdd" title="Bật thì bấm thêm chi tiết sẽ cộng dồn vào lựa chọn (hoặc giữ Shift/Ctrl/⌘ khi bấm)">+ Chọn thêm</button>
     </div>
     <div class="row"><span>Tách rời</span><input id="explode" type="range" min="0" max="100" value="0"><span id="exv">0%</span></div>
     <input id="q" type="search" placeholder="Tìm chi tiết… (vd: ke góc, M8, thanggiang)">
@@ -107,12 +109,13 @@
     <canvas id="c"></canvas>
     <div id="mbar">
       <button id="mAll">Tất cả</button>
-      <button id="mMode">Mờ</button>
+      <button id="mMode">Hiện</button>
       <button id="mView">Góc nhìn</button>
+      <button id="mAdd">+ Chọn thêm</button>
       <button id="mExp">Tách rời</button>
     </div>
     <button id="sheetBtn">☰ Chi tiết</button>
-    <div id="hint">Kéo: xoay · Cuộn: zoom · Chuột phải: dịch · Bấm vào mô hình để chọn</div>
+    <div id="hint">Kéo: xoay · Cuộn: zoom · Chuột phải: dịch · Bấm vào mô hình để chọn · Shift/Ctrl+bấm: chọn nhiều · Alt+bấm: một chi tiết trong khối</div>
     <div id="info"><b>Chưa chọn</b><span>Bấm một nhóm hoặc một chi tiết ở danh sách.</span></div>
     <div id="load"><span id="loadTxt">Đang tải mô hình…</span><div id="bar"><i></i></div></div>
   </main>
@@ -127,11 +130,7 @@ import { OrbitControls } from './vendor/examples/jsm/controls/OrbitControls.js';
 const params = new URLSearchParams(location.search);
 let pid = params.get('p');
 const fail = (html) => { document.getElementById('loadTxt').innerHTML = html; throw new Error('viewer: dừng'); };
-if (!pid) {
-  const list = await (await fetch('/projects.json')).json();
-  if (list.length === 1) pid = list[0].id;
-  else fail('Chọn dự án:<br>' + list.map(x => `<a href="?p=${x.id}" style="color:#4da3ff">${x.title}</a>${x.built ? '' : ' (chưa dựng)'}`).join('<br>'));
-}
+if (!pid) { location.replace('home.html'); fail('Đang chuyển về trang chủ…'); }
 const base = `../projects/${pid}/`;
 const cfgRes = await fetch(base + 'viewer.json');
 if (!cfgRes.ok) fail(`Không có projects/${pid}/viewer.json`);
@@ -142,6 +141,7 @@ const GROUPS = (cfg.groups?.length ? cfg.groups : [{ id:'all', name:'Tất cả'
   .map(g => ({ id:g.id, name:g.name, color:parseInt(g.color.replace('#',''), 16), test:(rx => n => rx.test(n))(new RegExp(g.re)) }));
 const groupOf = n => GROUPS.find(g => g.test(n)) || GROUPS[GROUPS.length-1];
 const pretty = n => n.replace(/_/g,' ');
+const BLOCKS = (cfg.blocks || []).map(r => new RegExp(r));   // component nào coi là một khối: bấm vào chọn cả khối, 'Tách rời' đẩy cả khối đi cùng nhau
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
@@ -194,7 +194,7 @@ root.traverse(o => {
   let owner = o; while (owner && (!owner.name || /^Body\d+$/.test(owner.name))) owner = owner.parent;
   const name = (owner ? owner.name : n).replace(/:\d+$/, '');
   let part = parts.find(p => p.name === name && p.node === owner);
-  if (!part) { part = { name, group:groupOf(name), node:owner, meshes:[] }; parts.push(part); }
+  if (!part) { part = { name, group:groupOf(name), node:owner, meshes:[], block:(owner?.parent && BLOCKS.some(r => r.test(owner.parent.name))) ? owner.parent : null }; parts.push(part); }
   part.meshes.push(o);
 });
 // chi tiết mang tên container (vd. keGoc_..._vit:1 chứa mesh con): đã gộp theo owner
@@ -206,6 +206,10 @@ for (const p of parts) {
   for (const m of p.meshes) { m.material = matFor(p.group, false); m.userData.part = p; }
 }
 // gom lại những chi tiết có tên rỗng/trùng vì parts.insert đặt tên container
+const blockParts = new Map();      // node component -> các chi tiết trong khối
+for (const p of parts) if (p.block) { if (!blockParts.has(p.block)) blockParts.set(p.block, []); blockParts.get(p.block).push(p); }
+for (const ps of blockParts.values()) { const b = new THREE.Box3(); ps.forEach(p => b.union(p.box)); const c = b.getCenter(new THREE.Vector3()); ps.forEach(p => p.exCenter = c); }
+for (const p of parts) p.exCenter ||= p.center;   // tâm dùng để đẩy khi tách rời: tâm khối nếu có, không thì tâm chi tiết
 const bounds = new THREE.Box3(); parts.forEach(p => bounds.union(p.box));
 const centre = bounds.getCenter(new THREE.Vector3()); const diag = bounds.getSize(new THREE.Vector3()).length();
 grid.position.y = bounds.min.y - 0.0005;
@@ -237,7 +241,7 @@ for (const g of GROUPS) {
   const pw = el.querySelector('.parts');
   for (const p of ps) {
     const pe = document.createElement('div'); pe.className = 'p'; pe.textContent = pretty(p.name); pe.title = p.name;
-    pe.onclick = (e) => { e.stopPropagation(); selectPart(p); };
+    pe.onclick = (e) => { e.stopPropagation(); selectPart(p, isAdd(e)); };
     pw.appendChild(pe); pEls.set(p, pe);
   }
   el.querySelector('.gh').onclick = (e) => {
@@ -248,37 +252,63 @@ for (const g of GROUPS) {
 }
 
 // ---- chọn / hiển thị ----
-let hideRest = false, sel = null;   // sel: {type:'group',g} | {type:'part',p} | null
+let restMode = 0, sel = null, addMode = false;   // restMode: phần không chọn 0=giữ nguyên (mặc định) · 1=làm mờ · 2=ẩn; chỉ đổi khi bấm nút
+const REST = ['hiện', 'mờ', 'ẩn'];
+// sel: {type:'group',g} | {type:'parts',ps:[...]} | null
 const info = document.getElementById('info');
 const mm = v => (v*1000).toFixed(1).replace(/\.0$/, '');
+const selParts = () => !sel ? [] : sel.type==='group' ? byGroup.get(sel.g.id) : sel.ps;
 function apply() {
-  const inSel = p => !sel ? true : sel.type==='group' ? p.group===sel.g : p===sel.p;
+  const inSel = p => !sel ? true : sel.type==='group' ? p.group===sel.g : sel.ps.includes(p);
   for (const p of parts) {
     const on = inSel(p);
     for (const m of p.meshes) {
-      m.visible = on || !hideRest;
+      m.visible = on || restMode !== 2;
       if (!sel) m.material = matFor(p.group, false);
-      else if (on) m.material = (sel.type==='part') ? hiMat : matFor(p.group, false);
-      else m.material = matFor(p.group, true);
+      else if (on) m.material = (sel.type==='parts' || restMode === 0) ? hiMat : matFor(p.group, false);   // nhóm: giữ màu riêng khi đã mờ/ẩn phần còn lại
+      else m.material = matFor(p.group, restMode === 1);
     }
   }
   gEls.forEach((el, g) => el.classList.toggle('on', !!sel && sel.type==='group' && sel.g===g));
-  pEls.forEach((el, p) => el.classList.toggle('on', !!sel && sel.type==='part' && sel.p===p));
+  pEls.forEach((el, p) => el.classList.toggle('on', !!sel && sel.type==='parts' && sel.ps.includes(p)));
   if (!sel) info.innerHTML = '<b>Toàn bộ cụm</b><span>' + parts.length + ' chi tiết · bấm một nhóm hoặc một chi tiết để xem riêng.</span>';
-  else if (sel.type==='group') { const n = parts.filter(inSel).length; info.innerHTML = `<b>${sel.g.name}</b><span>${n} chi tiết</span>`; }
-  else { const p = sel.p; info.innerHTML = `<b>${pretty(p.name)}</b><span>${p.group.name}<br>Kích thước hộp bao: ${mm(p.size.x)} × ${mm(p.size.y)} × ${mm(p.size.z)} mm</span>`; }
+  else if (sel.type==='group') info.innerHTML = `<b>${sel.g.name}</b><span>${byGroup.get(sel.g.id).length} chi tiết</span>`;
+  else if (sel.ps.length === 1) { const p = sel.ps[0]; info.innerHTML = `<b>${pretty(p.name)}</b><span>${p.group.name}<br>Kích thước hộp bao: ${mm(p.size.x)} × ${mm(p.size.y)} × ${mm(p.size.z)} mm</span>`; }
+  else { const b = new THREE.Box3(); sel.ps.forEach(p => b.union(p.box)); const z = b.getSize(new THREE.Vector3());
+    info.innerHTML = `<b>${sel.ps.length} chi tiết được chọn</b><span>${sel.ps.slice(0,4).map(p => pretty(p.name)).join(', ')}${sel.ps.length>4 ? '…' : ''}<br>Hộp bao chung: ${mm(z.x)} × ${mm(z.y)} × ${mm(z.z)} mm</span>`; }
+  bAdd.classList.toggle('on', addMode); mAdd.classList.toggle('on', addMode);
+  publish();
 }
-function focus(list) {
-  const b = new THREE.Box3(); list.forEach(p => b.union(p.box));
-  const c = b.getCenter(new THREE.Vector3()), sz = Math.max(b.getSize(new THREE.Vector3()).length(), 0.03), d = fitDist(sz * 0.45, sz * 1.6);
-  const dir = camera.position.clone().sub(controls.target).normalize();
-  controls.target.copy(c); camera.position.copy(c).addScaledVector(dir, d);
+// báo lựa chọn cho server (tools/serve.py -> .selection.json) để Claude biết bạn đang chọn gì khi chat
+let pubT = 0;
+function publish() {
+  clearTimeout(pubT);
+  pubT = setTimeout(() => {
+    const sp = selParts(), v = n => +(n*1000).toFixed(1);
+    const body = { project: pid, kind: !sel ? 'none' : sel.type, group: sel?.type==='group' ? sel.g.name : null, total: sp.length,
+      parts: sp.slice(0, 200).map(p => ({ name:p.name, group:p.group.name, size_mm:[v(p.size.x), v(p.size.y), v(p.size.z)], center_mm:[v(p.center.x), v(p.center.y), v(p.center.z)] })) };
+    fetch('/selection', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) }).catch(() => {});
+  }, 250);
 }
-function selectGroup(g) { sel = {type:'group', g}; closeSheet(); apply(); focus(byGroup.get(g.id)); gEls.get(g).classList.add('open'); gEls.get(g).querySelector('.tw').textContent='▾'; }
-function selectPart(p) { sel = {type:'part', p}; closeSheet(); apply(); focus([p]); const ge = gEls.get(p.group); ge.classList.add('open'); ge.querySelector('.tw').textContent='▾'; pEls.get(p).scrollIntoView({block:'nearest'}); }
+function selectGroup(g) { sel = {type:'group', g}; closeSheet(); apply(); gEls.get(g).classList.add('open'); gEls.get(g).querySelector('.tw').textContent='▾'; }
+// list = các chi tiết vừa bấm (một chi tiết, hoặc cả khối). add = cộng dồn / bỏ chọn khỏi lựa chọn hiện có
+function selectParts(list, add) {
+  if (add && sel?.type==='parts') {
+    if (list.every(p => sel.ps.includes(p))) sel.ps = sel.ps.filter(p => !list.includes(p));
+    else list.forEach(p => { if (!sel.ps.includes(p)) sel.ps.push(p); });
+    if (!sel.ps.length) sel = null;
+  } else sel = {type:'parts', ps:[...list]};
+  if (!add) closeSheet();
+  apply();
+  if (!sel) return;
+  const p = list[0], ge = gEls.get(p.group); ge.classList.add('open'); ge.querySelector('.tw').textContent='▾'; pEls.get(p).scrollIntoView({block:'nearest'});
+}
+const selectPart = (p, add) => selectParts([p], add);
+const isAdd = e => addMode || e.shiftKey || e.ctrlKey || e.metaKey;
 document.getElementById('bAll').onclick = () => { sel = null; apply(); setView(views[vi]); };
-const bMode = document.getElementById('bMode');
-bMode.onclick = () => { hideRest = !hideRest; bMode.textContent = 'Phần còn lại: ' + (hideRest ? 'ẩn' : 'làm mờ'); bMode.classList.toggle('on', hideRest); apply(); };
+const bMode = document.getElementById('bMode'), bAdd = document.getElementById('bAdd'), mAdd = document.getElementById('mAdd');
+bAdd.onclick = mAdd.onclick = () => { addMode = !addMode; bAdd.classList.toggle('on', addMode); mAdd.classList.toggle('on', addMode); };
+bMode.onclick = () => { restMode = (restMode + 1) % 3; bMode.textContent = 'Phần còn lại: ' + REST[restMode]; bMode.classList.toggle('on', restMode > 0); apply(); };
 
 // bấm vào mô hình để chọn
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
@@ -289,7 +319,7 @@ canvas.addEventListener('pointerup', e => {
   ptr.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
   ray.setFromCamera(ptr, camera);
   const hit = ray.intersectObjects(parts.flatMap(p => p.meshes.filter(m => m.visible)), false)[0];
-  if (hit) { const p = hit.object.userData.part; selectPart(p); }
+  if (hit) { const p = hit.object.userData.part; selectParts(p.block && !e.altKey ? blockParts.get(p.block) : [p], isAdd(e)); }
 });
 // tìm kiếm
 document.getElementById('q').oninput = e => {
@@ -307,7 +337,7 @@ for (const p of parts) p.base = p.meshes.map(m => m.position.clone());
 ex.oninput = () => {
   const k = ex.value / 100; exv.textContent = ex.value + '%';
   for (const p of parts) {
-    const dir = p.center.clone().sub(centre); const off = dir.multiplyScalar(k * 1.2);
+    const dir = p.exCenter.clone().sub(centre); const off = dir.multiplyScalar(k * 1.2);
     p.meshes.forEach((m, i) => {
       const parentInv = new THREE.Matrix4().copy(m.parent.matrixWorld).invert();
       const w = new THREE.Vector3().copy(off).applyMatrix4(parentInv).sub(new THREE.Vector3().setFromMatrixPosition(parentInv));
@@ -323,7 +353,7 @@ document.getElementById('sheetClose').onclick = closeSheet;
 const mMode = document.getElementById('mMode'), mExp = document.getElementById('mExp');
 document.getElementById('mAll').onclick = () => { document.getElementById('bAll').click(); setExplode(0); };
 document.getElementById('mView').onclick = () => document.getElementById('bView').click();
-mMode.onclick = () => { bMode.click(); mMode.textContent = hideRest ? 'Ẩn' : 'Mờ'; mMode.classList.toggle('on', hideRest); };
+mMode.onclick = () => { bMode.click(); mMode.textContent = ['Hiện', 'Mờ', 'Ẩn'][restMode]; mMode.classList.toggle('on', restMode > 0); };
 function setExplode(v) { ex.value = v; ex.dispatchEvent(new Event('input')); mExp.classList.toggle('on', v > 0); }
 mExp.onclick = () => setExplode(+ex.value > 0 ? 0 : 60);
 ex.addEventListener('input', () => mExp.classList.toggle('on', +ex.value > 0));
@@ -336,6 +366,7 @@ window.__refit = () => { if (!sel && Math.abs(camera.aspect - lastAsp) > 0.15) {
 document.getElementById('load').remove();
 (function loop(){ controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
 window.__ready = { parts: parts.length };
+window.__camera = camera; window.__controls = controls; window.__parts = parts;   // gỡ lỗi: kiểm vị trí chi tiết sau khi tách rời
 // gỡ lỗi: dựng một khung rồi thống kê pixel (dùng cho kiểm tra tự động)
 window.__probe = () => {
   renderer.render(scene, camera);
