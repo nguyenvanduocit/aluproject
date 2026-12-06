@@ -6,6 +6,7 @@ Dự án con của aluproject, dựng bằng SolidCraft. Bản three.js + Rapier
 python3 tools/build.py rc-tow-robot                  # (chạy từ gốc aluproject) dựng, kiểm va chạm, xuất STEP/GLB/DXF, so DXF với bản phát hành
 python3 tools/build.py rc-tow-robot --sweep          # thêm: quét va chạm cả hành trình lái (~8 phút)
 python3 tools/build.py rc-tow-robot --update-drawings   # ghi DXF mới vào drawings/ (bản đưa tiệm cắt laser)
+python3 tools/rig.py rc-tow-robot                    # chạy cơ cấu lái bằng BoneDry: ảnh 8 khung, GLB có animation, MJCF/URDF vào out/rig/
 python3 tools/serve.py                               # xem mô hình: http://localhost:8765/viewer/
 ```
 
@@ -47,6 +48,7 @@ Mọi chi tiết đều phải **mua sẵn được** (tiệm kim khí, Shopee, 
 
 - 169 cặp chi tiết: **0 va chạm mới**; 2 mục đã biết (xem dưới).
 - Góc lái giải từ khớp 3D trùng công thức 2D cũ đến 2 chữ số thập phân (tay servo ±40° → 35,09° / 25,08°).
+- BoneDry (`tools/rig.py`, khớp đọc thẳng từ `assembly.json`) giải lại vòng lái: servo ±39,99° → cam lái 35,09° / 25,08°, khớp SolidCraft; sai số khép vòng ≤ 0,14 mm (ở 480 fps; 30 fps thì servo trễ ~5° và vòng hở tới 2,9 mm).
 - 19 lỗ ở 3 tấm DXF trùng bản cũ về vị trí và đường kính; đường viền là cung tròn thật.
 
 ## Đã sửa so với bản three.js cũ
@@ -60,6 +62,6 @@ Mọi chi tiết đều phải **mua sẵn được** (tiệm kim khí, Shopee, 
 
 - **Pin đè đầu vít M4 sau của servo** (vít ở z = 98, pin bắt đầu từ z = 98, chồng 3,5 mm). Cần dịch pin hoặc dùng vít chìm. `project.py` đang cho phép va chạm này để bản dựng không fail.
 - **Lái ≥ ~16°: báo thanh giằng trái chạm bulong tay đòn.** Nghi là do viên bi rotin dính liền vỏ nên không xoay quanh bulong; cần tách bi khỏi vỏ rồi quét lại (`--sweep`).
-- **Chưa có mô phỏng xe chạy** (Rapier cũ đã bỏ): dốc 10°, gờ 4 cm, quay vòng. Hướng thử: `motion.simulate` hoặc xuất MJCF/URDF của SolidCraft. Chưa kiểm tra có xử lý bánh lăn có ma sát không.
+- **Chưa có mô phỏng xe chạy** (Rapier cũ đã bỏ): dốc 10°, gờ 4 cm, quay vòng. Đã có `out/rig/rig.mjcf` (BoneDry, giữ vòng lái kín) để thử trong MuJoCo; khối lượng đang tính theo một mật độ chung nên cần gán vật liệu trước khi tin số. Hướng khác: `motion.simulate` của SolidCraft. Chưa kiểm tra có xử lý bánh lăn có ma sát không.
 - **Chưa có** bảng vật tư (BOM) tự động (SolidCraft có `assembly.bom`), nút "lắp vào xe", mô hình xe đẩy.
 - **Đo trên xe thật:** đường kính ống chân (22), khoảng cách 2 chân (420), độ cao đáy chân (190), đường kính 2 trục motor/cam lái và lòng bulong chữ U.

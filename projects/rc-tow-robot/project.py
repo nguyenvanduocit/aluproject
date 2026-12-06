@@ -19,5 +19,9 @@ PLATES = [("khay", "tray"), ("tai_batU", "u-ear"), ("lung_batU", "u-back")]
 def plates(out_dir):
     plates_mod.OUT = out_dir; plates_mod.build()
 
+# Chuyển động cho tools/rig.py (BoneDry): quay tay servo hết hành trình mỗi bên (servo +40° = rẽ phải), hai cam lái chạy theo thanh giằng
+MOTIONS = [{"name": f"lai_{side}", "duration": 3.0, "actuate": [("servo", 0, deg)], "hold": ["truc_banh_L", "truc_banh_R"]}
+           for side, deg in (("phai", 40), ("trai", -40))]
+
 # Quét va chạm cả hành trình lái (build.py --sweep)
 SWEEP = {"joint": "servo", "ranges": [(0, 40), (0, -40)], "step": 4}
